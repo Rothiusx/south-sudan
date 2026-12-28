@@ -5,7 +5,6 @@ import {
   redirect,
 } from "@tanstack/react-router";
 
-import backdrop from "#/assets/backdrop-deeps.webp";
 import { GuildTabard } from "#/components/guild-tabard";
 import { PageHeader } from "#/components/page-header";
 import { SignOutButton } from "#/components/sign-out-button";
@@ -26,14 +25,6 @@ const AppLayout = () => {
   const { access } = Route.useRouteContext();
   return (
     <div className="relative isolate min-h-svh overflow-x-clip pb-16">
-      {/* The roots below Hyjal's tree. Each page starts above them. */}
-      <div
-        aria-hidden
-        className="fixed inset-x-0 top-0 -z-20 h-lvh bg-cover bg-[60%_100%]"
-        style={{
-          backgroundImage: `linear-gradient(rgb(7 12 32 / 0.45), rgb(7 12 32 / 0.45)), url(${backdrop})`,
-        }}
-      />
       <header className="mx-auto max-w-6xl px-4">
         <div className="relative flex flex-wrap items-center gap-x-7 gap-y-1 py-3 pl-16 sm:pl-24">
           <GuildTabard className="absolute top-0 left-0 w-12 drop-shadow-[0_6px_10px_rgb(0_0_0/0.55)] sm:w-18" />

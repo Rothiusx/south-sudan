@@ -26,7 +26,7 @@ export const PageHeader = ({
         variant === "tall" ? "h-104" : "h-60"
       )}
       style={{
-        backgroundImage: `linear-gradient(to bottom, rgb(7 12 32 / 0.8), rgb(7 12 32 / 0.2) 7rem), url(${scene})`,
+        backgroundImage: `linear-gradient(to bottom, rgb(6 10 27 / 0.8), rgb(6 10 27 / 0.2) 7rem), url(${scene})`,
       }}
     />
     <div
