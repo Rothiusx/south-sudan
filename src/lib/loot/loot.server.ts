@@ -43,10 +43,12 @@ export interface Character {
 }
 
 const bigUpgradeNames = new Set(["bis", "upgrade"]);
+const highlightNames = new Set([...bigUpgradeNames, "mob type bis"]);
 
 /**
- * `isBigUpgrade` marks BiS and Upgrade. They're found by their button names,
- * so this still works after an officer renames or merges them.
+ * `isBigUpgrade` marks BiS and Upgrade, `isHighlight` also Mob Type BiS.
+ * They're found by their button names, so this still works after an officer
+ * renames or merges them.
  */
 const toLootValue = (
   { color, countsAsLoot, name, names }: ResponseValue,
@@ -55,6 +57,7 @@ const toLootValue = (
   color,
   countsAsLoot,
   isBigUpgrade: names.some((owned) => bigUpgradeNames.has(toNameKey(owned))),
+  isHighlight: names.some((owned) => highlightNames.has(toNameKey(owned))),
   name,
   order,
 });

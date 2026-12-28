@@ -133,6 +133,19 @@ describe("loot", () => {
       .onConflictDoNothing();
   });
 
+  it("highlights Mob Type BiS without counting it as a big upgrade", async () => {
+    const { values } = await readLoot("member");
+    const getMarked = (key: "isBigUpgrade" | "isHighlight") =>
+      values.filter((value) => value[key]).map(({ name }) => name);
+
+    expect(getMarked("isBigUpgrade")).toStrictEqual(["BiS", "Upgrade"]);
+    expect(getMarked("isHighlight")).toStrictEqual([
+      "BiS",
+      "Mob Type BiS",
+      "Upgrade",
+    ]);
+  });
+
   describe("contenders", () => {
     beforeEach(async () => {
       await runImport(awards);

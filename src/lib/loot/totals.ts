@@ -23,7 +23,7 @@ export interface TotalsRow {
 }
 
 /** BiS and Upgrade that count as loot. */
-export const getBigUpgrades = (awards: LootAward[]) =>
+const getBigUpgrades = (awards: LootAward[]) =>
   awards.filter(
     ({ countsAsLoot, value }) => countsAsLoot && value?.isBigUpgrade === true
   );

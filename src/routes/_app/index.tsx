@@ -6,7 +6,7 @@ import { TotalsTable } from "#/components/loot/totals-table";
 import { PageHeader } from "#/components/page-header";
 import { hasRole } from "#/lib/access";
 import { getLoot } from "#/lib/loot/loot.functions";
-import { getBigUpgrades, getUncounted } from "#/lib/loot/totals";
+import { getUncounted } from "#/lib/loot/totals";
 import { formatRaidDate } from "#/lib/raid-date";
 import { getScene, rankInstances } from "#/lib/raid-scene";
 
@@ -21,7 +21,7 @@ const OverviewPage = () => {
   );
   const lastDate = counted[0]?.raidDate;
   const latest = counted.filter(({ raidDate }) => raidDate === lastDate);
-  const upgrades = getBigUpgrades(latest);
+  const highlights = latest.filter(({ value }) => value?.isHighlight === true);
   const instances = rankInstances(latest);
   const raidCount = new Set(latest.map(({ raidId }) => raidId)).size;
 
@@ -46,13 +46,13 @@ const OverviewPage = () => {
           </p>
         )}
       </PageHeader>
-      {upgrades.length > 0 ? (
+      {highlights.length > 0 ? (
         <section className="panel p-4 backdrop-blur-sm sm:p-5">
           <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2">
             <h2 className="text-lg">Who got what</h2>
-            <ResponseCounts awards={upgrades} />
+            <ResponseCounts awards={highlights} />
           </div>
-          <RaidHaul awards={upgrades} />
+          <RaidHaul awards={highlights} />
         </section>
       ) : null}
       <section className="mt-10">

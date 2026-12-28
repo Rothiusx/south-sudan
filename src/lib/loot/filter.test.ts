@@ -11,10 +11,17 @@ const bis = {
   color: "#ffffff",
   countsAsLoot: true,
   isBigUpgrade: true,
+  isHighlight: true,
   name: "BiS",
   order: 0,
 };
-const os = { ...bis, isBigUpgrade: false, name: "OS", order: 1 };
+const os = {
+  ...bis,
+  isBigUpgrade: false,
+  isHighlight: false,
+  name: "OS",
+  order: 1,
+};
 
 const main: Character = {
   id: 1,
