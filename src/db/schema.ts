@@ -173,7 +173,10 @@ export const awards = pgTable(
       .references(() => raids.id),
     rawResponse: text("raw_response").notNull(),
     recordedBoss: text("recorded_boss"),
-    /** Set when an import removed it, and null when undoing one did. */
+    /**
+     * Set when an import removed it, and null when undoing one did. Removing it
+     * by hand sets the import that added it.
+     */
     removedByImportId: integer("removed_by_import_id").references(
       () => imports.id
     ),

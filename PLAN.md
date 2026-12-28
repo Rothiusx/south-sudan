@@ -170,6 +170,7 @@ The result is `Map<playerName, entries[]>`. Lua arrays arrive as tables with key
 - Same date and item, old `id` gone and a new one present: label "Looks like a re-award", ticked for removal.
 - Anything else missing: listed but **not** ticked, since that officer may have missed part of the night.
 - Removal is a soft delete that can be undone.
+- Officers can also remove one award by hand, on any page that lists it. It stays removed when it's imported again. Removed awards can be restored on the import page.
 
 If an existing `id` arrives with a different item, treat it as a conflict and show it. Don't overwrite silently.
 
@@ -310,7 +311,7 @@ Never borrow a name from a different looter, because number 2 is `Mob type BIS` 
 | Who else wanted it: name, category, item level, roll | Yes | Yes | Yes |
 | Attendance | Yes | Yes | Yes |
 | Notes and votes, for winners and contenders | **Never** | Yes | Yes |
-| Import, attendance edits, corrections, alts, audit log | No | Yes | Yes |
+| Import, attendance edits, corrections, removing awards, alts, audit log | No | Yes | Yes |
 | **Response settings and visibility** | No | **Yes** | **Yes** |
 | Undo a whole import, delete permanently, reset settings to defaults | No | No | Yes |
 

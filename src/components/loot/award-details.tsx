@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CharacterLink } from "#/components/loot/character-link";
 import { CorrectionForm } from "#/components/loot/correction-form";
 import { ItemLink } from "#/components/loot/item-link";
+import { RemoveAward } from "#/components/loot/remove-award";
 import { ResponseLabel } from "#/components/loot/response-label";
 import { getAwardDetails } from "#/lib/loot/loot.functions";
 import type { AwardDetails, LootAward } from "#/lib/loot/loot.server";
@@ -90,6 +91,7 @@ const DetailsContent = ({
             <OfficerNotes note={officer.note} votes={officer.votes} />
           </div>
           <CorrectionForm awardId={award.id} details={officer} />
+          <RemoveAward awardId={award.id} />
         </>
       ) : null}
     </>

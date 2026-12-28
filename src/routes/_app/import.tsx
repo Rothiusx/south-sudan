@@ -104,7 +104,10 @@ const ImportPage = () => {
         canUndo={hasRole(access.role, "admin")}
         imports={recentImports}
       />
-      <RemovedAwards awards={removedAwards} />
+      <RemovedAwards
+        awards={removedAwards}
+        canDelete={hasRole(access.role, "admin")}
+      />
     </>
   );
 };
@@ -116,11 +119,10 @@ export const Route = createFileRoute("/_app/import")({
     }
   },
   component: ImportPage,
-  loader: async ({ context }) => {
-    const isAdmin = hasRole(context.access.role, "admin");
+  loader: async () => {
     const [recentImports, removedAwards] = await Promise.all([
       getRecentImports(),
-      isAdmin ? getRemovedAwards() : [],
+      getRemovedAwards(),
     ]);
     return { recentImports, removedAwards };
   },

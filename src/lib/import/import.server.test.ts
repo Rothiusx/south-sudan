@@ -11,6 +11,8 @@ import {
   finishImport,
   readAwardsOnDates,
   readKnown,
+  removeByHand,
+  restoreRemoved,
   saveAwards,
   startImport,
   undoImport,
@@ -107,6 +109,7 @@ describe("import", () => {
     await db.delete(schema.raids);
     await db.delete(schema.buttonLabels);
     await db.delete(schema.items);
+    await db.delete(schema.auditLog);
     await db
       .insert(authSchema.user)
       .values({ email: "officer@example.com", id: officer, name: "Officer" })
@@ -198,6 +201,31 @@ describe("import", () => {
     await expect(activeIds()).resolves.toStrictEqual([
       old.sourceId,
       replacement.sourceId,
+    ]);
+  });
+
+  it("keeps an award removed by hand until it's restored", async () => {
+    const [first, second] = [createAward(0), createAward(1)];
+    await runImport([first, second]);
+    const award = await db.query.awards.findFirst({
+      where: eq(schema.awards.sourceId, second.sourceId),
+    });
+    const id = award?.id ?? 0;
+    await removeByHand(id, officer);
+    await runImport([first, second]);
+
+    await expect(activeIds()).resolves.toStrictEqual([first.sourceId]);
+    await expect(removeByHand(id, officer)).rejects.toThrow(
+      "doesn't exist anymore"
+    );
+
+    await restoreRemoved([id], officer);
+    const entries = await db.query.auditLog.findMany();
+
+    await expect(activeIds()).resolves.toHaveLength(2);
+    expect(entries.map(({ action }) => action)).toStrictEqual([
+      "remove",
+      "restore",
     ]);
   });
 

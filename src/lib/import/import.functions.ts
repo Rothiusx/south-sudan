@@ -12,6 +12,8 @@ import {
   readKnown,
   readRecentImports,
   readRemovedAwards,
+  removeByHand,
+  restoreRemoved,
   saveAwards,
   startImport,
   undoImport,
@@ -22,6 +24,7 @@ export const awardsPerRequest = 200;
 export const datesPerRequest = 30;
 
 const importId = z.number().int().positive();
+const awardIds = z.array(z.number().int()).min(1).max(10_000);
 const sourceIds = z.array(awardSchema.shape.sourceId).max(10_000);
 
 export const getKnown = createServerFn()
@@ -78,13 +81,27 @@ export const revertImport = createServerFn({ method: "POST" })
     await undoImport(data, context.user.id);
   });
 
+export const removeAward = createServerFn({ method: "POST" })
+  .middleware([requireRole("officer", "write")])
+  .validator(z.number().int())
+  .handler(async ({ context, data }) => {
+    await removeByHand(data, context.user.id);
+  });
+
 export const getRemovedAwards = createServerFn()
-  .middleware([requireRole("admin", "read")])
+  .middleware([requireRole("officer", "read")])
   .handler(async () => await readRemovedAwards());
+
+export const restoreRemovedAwards = createServerFn({ method: "POST" })
+  .middleware([requireRole("officer", "write")])
+  .validator(awardIds)
+  .handler(async ({ context, data }) => {
+    await restoreRemoved(data, context.user.id);
+  });
 
 export const deleteRemovedAwards = createServerFn({ method: "POST" })
   .middleware([requireRole("admin", "write")])
-  .validator(z.array(z.number().int()).min(1).max(10_000))
+  .validator(awardIds)
   .handler(async ({ context, data }) => {
     await deletePermanently(data, context.user.id);
   });

@@ -567,7 +567,51 @@ export const readRecentImports = async () =>
     .orderBy(desc(imports.id))
     .limit(10);
 
-/** Awards that an import removed, or that went away by undoing one. */
+/**
+ * Counts as removed by the import that added it, so importing it again doesn't
+ * bring it back.
+ */
+export const removeByHand = async (awardId: number, actor: string) => {
+  await db.transaction(async (tx) => {
+    await lockWrites(tx);
+    const removed = await tx
+      .update(awards)
+      .set({ deletedAt: new Date(), removedByImportId: awards.importId })
+      .where(and(eq(awards.id, awardId), isNull(awards.deletedAt)))
+      .returning({ id: awards.id });
+    if (removed.length === 0) {
+      throw new Error("This award doesn't exist anymore.");
+    }
+    await refreshButtonLabels(tx);
+    await tx
+      .insert(auditLog)
+      .values({ action: "remove", actor, entity: `award:${awardId}` });
+  });
+};
+
+export const restoreRemoved = async (awardIds: number[], actor: string) => {
+  await db.transaction(async (tx) => {
+    await lockWrites(tx);
+    const restored = await tx
+      .update(awards)
+      .set({ deletedAt: null, removedByImportId: null })
+      .where(and(inArray(awards.id, awardIds), isNotNull(awards.deletedAt)))
+      .returning({ id: awards.id });
+    if (restored.length === 0) {
+      return;
+    }
+    await refreshButtonLabels(tx);
+    await tx.insert(auditLog).values(
+      restored.map(({ id }) => ({
+        action: "restore",
+        actor,
+        entity: `award:${id}`,
+      }))
+    );
+  });
+};
+
+/** Removed by an import or by hand, or gone by undoing an import. */
 export const readRemovedAwards = async () =>
   await db
     .select({

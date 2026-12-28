@@ -87,7 +87,7 @@ export interface Preview {
   newCharacters: string[];
   /** The same player already got the same item earlier on that date. */
   repeated: RepeatedAward[];
-  /** Removed by an earlier import. Stays removed unless restored. */
+  /** Removed by an earlier import or by hand. Stays removed unless restored. */
   removedEarlier: StoredAward[];
   unchanged: number;
   /** Button names that no response has yet. They don't block the import. */

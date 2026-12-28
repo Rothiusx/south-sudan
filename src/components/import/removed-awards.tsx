@@ -5,19 +5,28 @@ import { useState } from "react";
 import { AwardLine } from "#/components/import/award-line";
 import { Button } from "#/components/ui/button";
 import type { getRemovedAwards } from "#/lib/import/import.functions";
-import { deleteRemovedAwards } from "#/lib/import/import.functions";
+import {
+  deleteRemovedAwards,
+  restoreRemovedAwards,
+} from "#/lib/import/import.functions";
 
 type RemovedAward = Awaited<ReturnType<typeof getRemovedAwards>>[number];
 
-/** For admins. Removed awards are kept until someone deletes them here. */
-export const RemovedAwards = ({ awards }: { awards: RemovedAward[] }) => {
+/** Removed awards are kept until an admin deletes them here. */
+export const RemovedAwards = ({
+  awards,
+  canDelete,
+}: {
+  awards: RemovedAward[];
+  canDelete: boolean;
+}) => {
   const [isAsking, setIsAsking] = useState(false);
   const [ticked, setTicked] = useState<ReadonlySet<number>>(new Set());
   const router = useRouter();
   const selected = awards.filter(({ id }) => ticked.has(id));
-  const remove = useMutation({
-    mutationFn: async () => {
-      await deleteRemovedAwards({ data: selected.map(({ id }) => id) });
+  const save = useMutation({
+    mutationFn: async (action: typeof deleteRemovedAwards) => {
+      await action({ data: selected.map(({ id }) => id) });
       await router.invalidate({ sync: true });
       setIsAsking(false);
       setTicked(new Set());
@@ -33,9 +42,10 @@ export const RemovedAwards = ({ awards }: { awards: RemovedAward[] }) => {
         Removed awards ({awards.length})
       </summary>
       <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
-        These don’t show up anywhere, but are kept so they can come back.
-        Deleting them can’t be undone. If they’re still in an export, importing
-        it adds them again.
+        These don’t show up anywhere, but are kept so you can restore them.
+        {canDelete
+          ? " Deleting them can’t be undone. If they’re still in an export, importing it adds them again."
+          : null}
       </p>
       <label className="mt-3 flex items-center gap-2 text-sm">
         <input
@@ -77,9 +87,9 @@ export const RemovedAwards = ({ awards }: { awards: RemovedAward[] }) => {
           <>
             Delete {selected.length} for good?
             <Button
-              disabled={remove.isPending || selected.length === 0}
+              disabled={save.isPending || selected.length === 0}
               onClick={() => {
-                remove.mutate();
+                save.mutate(deleteRemovedAwards);
               }}
               size="sm"
               variant="destructive"
@@ -97,21 +107,35 @@ export const RemovedAwards = ({ awards }: { awards: RemovedAward[] }) => {
             </Button>
           </>
         ) : (
-          <Button
-            disabled={selected.length === 0}
-            onClick={() => {
-              setIsAsking(true);
-            }}
-            size="sm"
-            variant="outline"
-          >
-            Delete permanently…
-          </Button>
+          <>
+            <Button
+              disabled={save.isPending || selected.length === 0}
+              onClick={() => {
+                save.mutate(restoreRemovedAwards);
+              }}
+              size="sm"
+              variant="outline"
+            >
+              Restore
+            </Button>
+            {canDelete ? (
+              <Button
+                disabled={save.isPending || selected.length === 0}
+                onClick={() => {
+                  setIsAsking(true);
+                }}
+                size="sm"
+                variant="outline"
+              >
+                Delete permanently…
+              </Button>
+            ) : null}
+          </>
         )}
       </div>
-      {remove.isError ? (
+      {save.isError ? (
         <p className="text-destructive-foreground mt-2 text-sm" role="alert">
-          Not deleted. {remove.error.message}
+          Not saved. {save.error.message}
         </p>
       ) : null}
     </details>
