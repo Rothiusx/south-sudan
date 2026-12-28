@@ -11,23 +11,23 @@
  */
 :root {
   color-scheme: dark;
-  --background: #0a1029;
+  --background: #070c20;
   --foreground: #edf0fb;
-  --card: #111938;
+  --card: #0e1530;
   --card-foreground: #edf0fb;
-  --popover: #111938;
+  --popover: #0e1530;
   --popover-foreground: #edf0fb;
   --primary: #a3151c;
   --primary-foreground: #ffdc5e;
   --secondary: #222d59;
   --secondary-foreground: #edf0fb;
-  --muted: #1a2347;
+  --muted: #161e3e;
   --muted-foreground: #a5b1db;
   --accent: #222d59;
   --accent-foreground: #ffffff;
   --destructive: #a3151c;
   --destructive-foreground: #ff8a80;
-  --border: #2a3669;
+  --border: #263160;
   --input: #3a4882;
   --ring: #ffd100;
   --gold: #ffd100;

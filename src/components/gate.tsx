@@ -11,12 +11,12 @@ export const Gate = ({
   children: ReactNode;
   title: string;
 }) => (
-  <main className="relative isolate flex min-h-svh flex-col items-center justify-between gap-8 px-4 pb-[12svh]">
+  <main className="relative isolate flex min-h-svh flex-col items-center justify-between gap-8 px-4 pb-[26svh]">
     <div
       aria-hidden
       className="absolute inset-0 -z-10 bg-cover bg-[68%_100%]"
       style={{
-        backgroundImage: `linear-gradient(to top, rgb(10 16 41 / 0.95), rgb(10 16 41 / 0) 55%), url(${defaultScene})`,
+        backgroundImage: `linear-gradient(to top, rgb(7 12 32 / 0.95), rgb(7 12 32 / 0.2) 65%), url(${defaultScene})`,
       }}
     />
     <GuildTabard className="w-32 drop-shadow-[0_12px_24px_rgb(0_0_0/0.6)] sm:w-40" />
