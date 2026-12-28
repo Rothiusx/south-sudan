@@ -45,7 +45,6 @@ const createLoot = (
 ): LootAward => ({
   character: main,
   contenderCount: 0,
-  contenderState: "not-recorded",
   countsAsLoot: true,
   id,
   instance: "Hyjal Summit",

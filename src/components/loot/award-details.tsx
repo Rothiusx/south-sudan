@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 
 import { CharacterLink } from "#/components/loot/character-link";
 import { CorrectionForm } from "#/components/loot/correction-form";
@@ -7,22 +6,6 @@ import { ItemLink } from "#/components/loot/item-link";
 import { ResponseLabel } from "#/components/loot/response-label";
 import { getAwardDetails } from "#/lib/loot/loot.functions";
 import type { AwardDetails, LootAward } from "#/lib/loot/loot.server";
-
-const describeContenders = ({
-  contenderCount,
-  contenderState,
-}: Pick<LootAward, "contenderCount" | "contenderState">) => {
-  if (contenderState === "hidden") {
-    return "Details";
-  }
-  if (contenderState === "not-recorded") {
-    return "Not recorded who else wanted this";
-  }
-  if (contenderCount === 0) {
-    return "Nobody else wanted this";
-  }
-  return `${contenderCount} ${contenderCount === 1 ? "other" : "others"} wanted this`;
-};
 
 const formatVotes = (votes: number) =>
   `${votes} ${votes === 1 ? "vote" : "votes"}`;
@@ -113,40 +96,26 @@ const DetailsContent = ({
   );
 };
 
-/** "Who else wanted it", loaded when it's opened. */
-export const AwardAccordion = ({ award }: { award: LootAward }) => {
-  const [isOpen, setIsOpen] = useState(false);
+/** What opens under an award. It's only loaded then. */
+export const AwardDetailsPanel = ({ award }: { award: LootAward }) => {
   const details = useQuery({
-    enabled: isOpen,
     queryFn: async () => await getAwardDetails({ data: award.id }),
     queryKey: ["award", award.id],
     staleTime: 60_000,
   });
 
   return (
-    <details
-      className="text-sm"
-      onToggle={(event) => {
-        setIsOpen(event.currentTarget.open);
-      }}
-    >
-      <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer py-1">
-        {describeContenders(award)}
-      </summary>
-      <div className="mt-1 mb-2 flex flex-col gap-3 border-l-2 pl-3">
-        {details.isPending ? <p>Loading…</p> : null}
-        {details.isError ? (
-          <p className="text-destructive-foreground" role="alert">
-            Not loaded. {details.error.message}
-          </p>
-        ) : null}
-        {details.data === null ? (
-          <p>This award doesn’t exist anymore.</p>
-        ) : null}
-        {details.data ? (
-          <DetailsContent award={award} details={details.data} />
-        ) : null}
-      </div>
-    </details>
+    <div className="mt-1 mb-2 flex flex-col gap-3 border-l-2 pl-3 text-sm">
+      {details.isPending ? <p>Loading…</p> : null}
+      {details.isError ? (
+        <p className="text-destructive-foreground" role="alert">
+          Not loaded. {details.error.message}
+        </p>
+      ) : null}
+      {details.data === null ? <p>This award doesn’t exist anymore.</p> : null}
+      {details.data ? (
+        <DetailsContent award={award} details={details.data} />
+      ) : null}
+    </div>
   );
 };

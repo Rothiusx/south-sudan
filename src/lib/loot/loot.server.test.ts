@@ -137,19 +137,12 @@ describe("loot", () => {
       await runImport(awards);
     });
 
-    it("have three states", async () => {
+    it("are counted", async () => {
       const loot = await readLoot("member");
 
       expect(
-        loot.awards.map(({ contenderCount, contenderState }) => [
-          contenderState,
-          contenderCount,
-        ])
-      ).toStrictEqual([
-        ["recorded", 3],
-        ["recorded", 0],
-        ["not-recorded", 0],
-      ]);
+        loot.awards.map(({ contenderCount }) => contenderCount)
+      ).toStrictEqual([3, 0, 0]);
     });
 
     it("are sorted by response and then roll", async () => {
@@ -177,10 +170,7 @@ describe("loot", () => {
       const award = await findAward("member", "Contested Blade");
 
       expect(details?.contenders).toStrictEqual([]);
-      expect(award).toMatchObject({
-        contenderCount: 0,
-        contenderState: "hidden",
-      });
+      expect(award).toMatchObject({ contenderCount: 0 });
       await expect(readItem("member", 900_005)).resolves.toMatchObject({
         missed: [],
       });

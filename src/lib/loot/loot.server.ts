@@ -110,7 +110,6 @@ const readAwardRows = async (awardId?: number) =>
   await db
     .select({
       characterId: awards.characterId,
-      contendersRecorded: awards.contendersRecorded,
       correctedTo: awardOverrides.categoryId,
       id: awards.id,
       instance: instances.name,
@@ -213,14 +212,10 @@ const readVisible = async (role: Role, awardId?: number) => {
     );
     const described = describe(resolved);
     const isExcluded = row.isExcluded ?? false;
-    const state = row.contendersRecorded
-      ? ("recorded" as const)
-      : ("not-recorded" as const);
     const award = {
       ...described,
       character,
       contenderCount: contenders.length,
-      contenderState: showsContenders ? state : ("hidden" as const),
       countsAsLoot: (described.value?.countsAsLoot ?? false) && !isExcluded,
       id: row.id,
       instance: row.instance,

@@ -1,4 +1,4 @@
-# South Sudan guild loot app
+# South Sudan
 
 Shows who got which item in our WoW Forever raids, why, and who else wanted it. The full plan is in [PLAN.md](PLAN.md).
 

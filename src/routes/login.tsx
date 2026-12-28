@@ -24,7 +24,7 @@ const LoginPage = () => {
 
   return (
     <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">South Sudan loot</h1>
+      <h1 className="text-2xl font-semibold">South Sudan</h1>
       <p className="text-muted-foreground">
         Sign in with the Discord account you use in our server.
       </p>

@@ -335,7 +335,7 @@ Env vars, validated with Zod at startup: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `
 - **Who else wanted it** is an accordion on each award, used the same way on every page.
   - Closed by default, with a count such as "3 others wanted this".
   - Open: name in class colour, category, item level and roll, sorted by category and then roll. Officers also see votes and notes.
-  - Data recorded but nobody else asked: "Nobody else wanted this". No data: "Not recorded". Never mix these up.
+  - Nobody else asked, or no data: no text, only a small details button next to the item.
 - Notes appear only for officers, everywhere.
 - "Wanted but didn't get" only covers raids with contender data. Say so on the page.
 - Must work on a phone, since people will check it during raids.
