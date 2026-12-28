@@ -1,38 +1,47 @@
 import { describe, expect, it } from "vitest";
 
 import { isSimilarName } from "#/lib/players/similar-name";
+import type { RaidKey } from "#/lib/raid";
 
 import { addNames, buildChecklist, setStatus } from "./checklist";
 
-const createDate = (raidDate: string, ...names: string[]) => ({
-  people: names.map((name) => ({ name, playerClass: "MAGE" })),
+const createRaid = (raidDate: string, lootedBy = "Aldren Voss") => ({
+  instance: "Hyjal Summit",
+  instanceSize: 20,
+  lootedBy,
   raidDate,
 });
+const createPeople = (raid: RaidKey, ...names: string[]) => ({
+  people: names.map((name) => ({ name, playerClass: "MAGE" })),
+  raid,
+});
+const raid = createRaid("2026-12-27");
 const off = { status: "off" as const };
 
 const getNames = (people: { name: string }[]) => people.map(({ name }) => name);
 
 describe(buildChecklist, () => {
-  it("starts with who appeared, then who was there on the last dates", () => {
+  it("starts with who appeared, then who was in another raid", () => {
     const { appeared, others } = buildChecklist(
-      "2026-12-27",
+      raid,
       [
-        createDate("2026-12-27", "Mira Kestrel", "Aldren Voss"),
-        createDate("2026-12-27", "MIRA KESTREL"),
-        createDate("2026-12-16", "Mira Kestrel", "Tomáš Dvořák"),
+        createPeople(raid, "Mira Kestrel", "Aldren Voss"),
+        createPeople(raid, "MIRA KESTREL"),
+        createPeople(createRaid("2026-12-27", "Tiny Kestrel"), "Other Group"),
+        createPeople(createRaid("2026-12-16"), "Mira Kestrel", "Tomáš Dvořák"),
       ],
       off
     );
 
     expect(getNames(appeared)).toStrictEqual(["Aldren Voss", "MIRA KESTREL"]);
-    expect(getNames(others)).toStrictEqual(["Tomáš Dvořák"]);
+    expect(getNames(others)).toStrictEqual(["Other Group", "Tomáš Dvořák"]);
   });
 
   it("only looks at the last four other dates", () => {
     const { others } = buildChecklist(
-      "2026-12-27",
+      raid,
       ["01", "05", "10", "15", "20", "27"].map((day) =>
-        createDate(`2026-12-${day}`, `Player ${day}`)
+        createPeople(createRaid(`2026-12-${day}`), `Player ${day}`)
       ),
       off
     );
@@ -49,8 +58,8 @@ describe(buildChecklist, () => {
 describe("people in the logs", () => {
   it("appeared, and strangers are only listed", () => {
     const { appeared, others } = buildChecklist(
-      "2026-12-27",
-      [createDate("2026-12-27", "Mira Kestrel")],
+      raid,
+      [createPeople(raid, "Mira Kestrel")],
       {
         present: [
           { name: "mira kestrel", playerClass: null },

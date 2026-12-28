@@ -1,19 +1,31 @@
 import { describe, expect, it } from "vitest";
 
-import { getRaidDate } from "./award";
+import { getRaidKey } from "./award";
 import { getImportChecklists } from "./import-checklists";
 import { createAward } from "./test-awards";
 
 describe(getImportChecklists, () => {
-  it("ticks people from a larger raid who won loot in the same import", () => {
-    const award = createAward(0, { player: "Mira Kestrel" });
-    const otherDate = "2026-12-27";
+  const award = createAward(0, { player: "Mira Kestrel" });
+  const options = {
+    awards: [award],
+    dates: new Set(["2026-12-16"]),
+    logged: [],
+    recent: [],
+    recordedRaids: [],
+    stored: [],
+  };
+
+  it("ticks strangers from the logs who won loot in the same import", () => {
+    const other = createAward(1, {
+      instance: "Onyxia's Lair",
+      player: "Aldren Voss",
+    });
     const [, checklist] = getImportChecklists({
-      awards: [award],
-      dates: new Set([getRaidDate(award.sourceId), otherDate]),
+      ...options,
+      awards: [award, other],
       logged: [
         {
-          raid: {
+          logged: {
             present: [{ name: "Aldren Voss", playerClass: "ROGUE" }],
             status: "found",
             strangers: [
@@ -21,12 +33,9 @@ describe(getImportChecklists, () => {
               { name: "Passing Stranger", playerClass: null },
             ],
           },
-          raidDate: otherDate,
+          raid: getRaidKey(other),
         },
       ],
-      recent: [],
-      recordedDates: [],
-      stored: [],
     });
 
     expect(checklist?.entries.map(({ name }) => name)).toStrictEqual([
@@ -36,5 +45,28 @@ describe(getImportChecklists, () => {
     expect(checklist?.checklist.others).toStrictEqual([
       { name: "Passing Stranger", playerClass: null },
     ]);
+  });
+
+  it("has one for each group that isn't recorded yet", () => {
+    const second = createAward(1, {
+      lootedBy: "Tiny Kestrel",
+      player: "Tiny Kestrel",
+    });
+    const both = { ...options, awards: [award, second] };
+
+    expect(
+      getImportChecklists(both).map(({ entries, name }) => [
+        name,
+        entries.map((entry) => entry.name),
+      ])
+    ).toStrictEqual([
+      ["Example Raid, Aldren Voss’s group", ["Mira Kestrel"]],
+      ["Example Raid, Tiny Kestrel’s group", ["Tiny Kestrel"]],
+    ]);
+    expect(
+      getImportChecklists({ ...both, recordedRaids: [getRaidKey(award)] }).map(
+        ({ name }) => name
+      )
+    ).toStrictEqual(["Example Raid, Tiny Kestrel’s group"]);
   });
 });

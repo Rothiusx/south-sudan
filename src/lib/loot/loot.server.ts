@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
+import { uncountedInstances } from "#/config/raids";
 import { db } from "#/db/index.server";
 import {
   attendance,
@@ -14,9 +15,14 @@ import {
 } from "#/db/schema";
 import type { Role } from "#/lib/access";
 import { hasRole } from "#/lib/access";
-import { hasLoot } from "#/lib/attendance/attendance.server";
+import {
+  hasLoot,
+  newestRaids,
+  raidKeyColumns,
+} from "#/lib/attendance/attendance.server";
 import { parseItemReference } from "#/lib/item-reference";
 import { toNameKey } from "#/lib/name-key";
+import { nameRaids, toInstanceNight } from "#/lib/raid";
 import type { ResolvedResponse, ResponseValue } from "#/lib/responses/resolve";
 import {
   createResolver,
@@ -78,26 +84,31 @@ const readCharacters = async () => {
   );
 };
 
-/** Dates with loot, newest first. Nobody attended means not recorded. */
+/** Raids with loot, newest first. Nobody attended means not recorded. */
 const readRaids = async () => {
   const rows = await db
     .select({
       characterId: attendance.characterId,
-      raidDate: raids.raidDate,
+      raid: { ...raidKeyColumns, id: raids.id },
       status: attendance.status,
     })
     .from(raids)
+    .innerJoin(instances, eq(instances.id, raids.instanceId))
     .leftJoin(attendance, eq(attendance.raidId, raids.id))
     .where(hasLoot())
-    .orderBy(desc(raids.raidDate));
-  return [...Map.groupBy(rows, ({ raidDate }) => raidDate)].map(
-    ([raidDate, group]) => ({
-      attended: group.flatMap(({ characterId, status }) =>
-        characterId === null || status === null ? [] : [{ characterId, status }]
-      ),
-      raidDate,
-    })
+    .orderBy(...newestRaids);
+  const byRaid = Map.groupBy(rows, ({ raid }) => raid.id);
+  const raidRows = [...byRaid.values()].flatMap((group) =>
+    group.slice(0, 1).map(({ raid }) => raid)
   );
+  return nameRaids(raidRows).map((raid) => ({
+    ...raid,
+    attended: (byRaid.get(raid.id) ?? []).flatMap(({ characterId, status }) =>
+      characterId === null || status === null ? [] : [{ characterId, status }]
+    ),
+    /** Whether it's one of the raids that someone attended. */
+    isCounted: !uncountedInstances.has(raid.instance),
+  }));
 };
 
 export type Raid = Awaited<ReturnType<typeof readRaids>>[number];
@@ -118,6 +129,7 @@ const readAwardRows = async (awardId?: number) =>
       item: { id: items.itemId, name: items.name, type: items.subType },
       lootedBy: awards.lootedBy,
       raidDate: raids.raidDate,
+      raidId: awards.raidId,
       replaced1: awards.replaced1,
       replaced2: awards.replaced2,
       response: awards.rawResponse,
@@ -224,6 +236,7 @@ const readVisible = async (role: Role, awardId?: number) => {
       isHidden,
       item: { ...row.item, type: toItemType(row.item.type) },
       raidDate: row.raidDate,
+      raidId: row.raidId,
       replaced: [row.replaced1, row.replaced2].flatMap(parseItemReference),
       slot: row.slot,
     };
@@ -307,6 +320,43 @@ const getMissedOut = (visible: Visible) => {
 
 export type MissedItem = ReturnType<typeof getMissedOut>[number];
 
+interface PlayerRaid extends Pick<Raid, "id" | "name" | "raidDate"> {
+  status: "absent" | "bench" | "not-recorded" | "present";
+}
+
+/**
+ * The raids someone could have been in. Nobody can be in two groups of the same
+ * instance at once, so being in one doesn't mean missing the other.
+ */
+const getPlayerRaids = (raidRows: Raid[], own: Character[]) => {
+  const ownIds = new Set(own.map(({ id }) => id));
+  const nights = Map.groupBy(
+    raidRows.filter(({ isCounted }) => isCounted),
+    toInstanceNight
+  );
+  return [...nights.values()].flatMap((groups): PlayerRaid[] => {
+    const attended = groups.flatMap((raid): PlayerRaid[] => {
+      const statuses = raid.attended
+        .filter(({ characterId }) => ownIds.has(characterId))
+        .map(({ status }) => status);
+      const { id, name, raidDate } = raid;
+      // Someone who brought two characters was there once.
+      const status = statuses.includes("present") ? "present" : "bench";
+      return statuses.length === 0 ? [] : [{ id, name, raidDate, status }];
+    });
+    if (attended.length > 0) {
+      return attended;
+    }
+    const isRecorded = groups.every((raid) => raid.attended.length > 0);
+    return groups.slice(0, 1).map(({ id, instance, raidDate }) => ({
+      id,
+      name: instance,
+      raidDate,
+      status: isRecorded ? "absent" : "not-recorded",
+    }));
+  });
+};
+
 export const readPlayer = async (role: Role, playerId: number) => {
   const [{ characterById, visible }, raidRows] = await Promise.all([
     readVisible(role),
@@ -334,21 +384,7 @@ export const readPlayer = async (role: Role, playerId: number) => {
         missed: missed.filter((entry) => entry.character.id === character.id),
       })),
     name: first.player,
-    raids: raidRows.map(({ attended, raidDate }) => {
-      const statuses = attended
-        .filter(({ characterId }) => own.some(({ id }) => id === characterId))
-        .map(({ status }) => status);
-      if (attended.length === 0) {
-        return { raidDate, status: "not-recorded" as const };
-      }
-      // Someone who brought two characters was there once.
-      return {
-        raidDate,
-        status: statuses.includes("present")
-          ? ("present" as const)
-          : (statuses[0] ?? ("absent" as const)),
-      };
-    }),
+    raids: getPlayerRaids(raidRows, own),
   };
 };
 

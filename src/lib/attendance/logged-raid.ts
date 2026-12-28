@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { toNameKey } from "#/lib/name-key";
+import type { RaidKey } from "#/lib/raid";
 import { toRaidDate } from "#/lib/raid-date";
 
 import type { Person } from "./checklist";
@@ -29,25 +31,28 @@ export const reportSchema = z.object({
 
 export type Report = z.infer<typeof reportSchema>;
 
-const mainRaidSize = 20;
-
 /**
- * Who fought a raid boss on a date. A report also names everyone who only
- * walked by, and can go on with a dungeon after the raid, so only boss fights
- * in raids count. Several people can log the same night.
+ * Who fought a boss in this raid. A report also names everyone who only walked
+ * by, and can go on with something else, so only fights of the right size count.
+ * Two groups can raid at once, so whoever handed out the loot has to be in them.
  */
-export const getRaidPeople = (raidDate: string, reports: Report[]) => {
+export const getRaidPeople = (
+  { instanceSize, lootedBy, raidDate }: RaidKey,
+  reports: Report[]
+) => {
+  const looterKey = toNameKey(lootedBy);
   const fights = reports.flatMap((report) => {
     const actors = new Map(
       report.masterData?.actors.map((actor) => [actor.id, actor])
     );
     return (report.fights ?? [])
       .filter(
-        ({ startTime }) =>
+        ({ size, startTime }) =>
+          size === instanceSize &&
           toRaidDate(new Date(report.startTime + startTime)) === raidDate
       )
-      .map(({ friendlyPlayers, size }) => ({
-        people: (friendlyPlayers ?? []).flatMap((id): Person[] => {
+      .map(({ friendlyPlayers }) =>
+        (friendlyPlayers ?? []).flatMap((id): Person[] => {
           const actor = actors.get(id);
           return actor
             ? [
@@ -60,19 +65,16 @@ export const getRaidPeople = (raidDate: string, reports: Report[]) => {
                 },
               ]
             : [];
-        }),
-        size: size ?? 0,
-      }));
+        })
+      );
   });
-  const getPeople = (isIncluded: (size: number) => boolean) =>
-    uniquePeople(
-      fights
-        .filter(({ size }) => isIncluded(size))
-        .flatMap(({ people }) => people)
-    );
-  return {
-    /** From raids for more people, where strangers often fill the group. */
-    larger: getPeople((size) => size > mainRaidSize),
-    main: getPeople((size) => size === mainRaidSize),
-  };
+  return uniquePeople(
+    fights
+      .filter(
+        (people) =>
+          looterKey === "" ||
+          people.some(({ name }) => toNameKey(name) === looterKey)
+      )
+      .flat()
+  );
 };

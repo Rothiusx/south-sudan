@@ -123,6 +123,7 @@ describe("loot", () => {
     await db.delete(schema.characters);
     await db.delete(schema.players);
     await db.delete(schema.raids);
+    await db.delete(schema.buttonLabels);
     await db.delete(schema.items);
     await db.delete(schema.settings);
     await db.delete(schema.auditLog);

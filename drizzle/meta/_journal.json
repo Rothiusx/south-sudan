@@ -22,6 +22,20 @@
       "when": 1798454050173,
       "tag": "0002_responses_version",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798484212120,
+      "tag": "0003_separate_raids",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798484238142,
+      "tag": "0004_strict_raids",
+      "breakpoints": true
     }
   ]
 }

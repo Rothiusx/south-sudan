@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireRole } from "#/lib/access.functions";
-import { attendanceSchema } from "#/lib/attendance/checklist";
+import { importedAttendanceSchema } from "#/lib/attendance/checklist";
 
 import { awardSchema, exportFormats } from "./award";
 import {
@@ -60,7 +60,7 @@ export const completeImport = createServerFn({ method: "POST" })
   .middleware([requireRole("officer", "write")])
   .validator(
     z.object({
-      attendance: z.array(attendanceSchema).max(500),
+      attendance: z.array(importedAttendanceSchema).max(500),
       ignore: sourceIds,
       importId,
       remove: sourceIds,

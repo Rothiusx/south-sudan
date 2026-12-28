@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { formatRaidDate } from "#/lib/raid-date";
 
-import type { LootAward } from "./loot.server";
+import type { LootAward, Raid } from "./loot.server";
 
 const text = z.string().optional().catch(undefined);
 const isoDate = z.iso.date().optional().catch(undefined);
@@ -47,8 +47,11 @@ export const filterAwards = (awards: LootAward[], search: LootSearch) => {
   );
 };
 
-/** A date's loot as a Discord message, one line per player. */
-export const toDiscordText = (raidDate: string, awards: LootAward[]) => {
+/** A raid's loot as a Discord message, one line per player. */
+export const toDiscordText = (
+  { name: raidName, raidDate }: Pick<Raid, "name" | "raidDate">,
+  awards: LootAward[]
+) => {
   // Discord is read by everyone, so never copy what only officers may see.
   const byName = Map.groupBy(
     awards.filter(({ isHidden }) => !isHidden),
@@ -62,5 +65,8 @@ export const toDiscordText = (raidDate: string, awards: LootAward[]) => {
       );
       return `${name}: ${list.join(", ")}`;
     });
-  return [`**Loot of ${formatRaidDate(raidDate)}**`, ...lines].join("\n");
+  return [
+    `**Loot of ${raidName}, ${formatRaidDate(raidDate)}**`,
+    ...lines,
+  ].join("\n");
 };

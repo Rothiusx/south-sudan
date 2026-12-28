@@ -1,21 +1,32 @@
 import { z } from "zod";
 
 import { toNameKey } from "#/lib/name-key";
+import type { RaidKey } from "#/lib/raid";
+import { raidKeySchema, serializeRaid } from "#/lib/raid";
+
+const entriesSchema = z
+  .array(
+    z.object({
+      name: z.string().trim().min(1).max(200),
+      /** Both count as attended. */
+      status: z.enum(["present", "bench"]),
+    })
+  )
+  .max(500);
 
 export const attendanceSchema = z.object({
-  entries: z
-    .array(
-      z.object({
-        name: z.string().trim().min(1).max(200),
-        /** Both count as attended. */
-        status: z.enum(["present", "bench"]),
-      })
-    )
-    .max(500),
-  raidDate: z.iso.date(),
+  entries: entriesSchema,
+  raidId: z.number().int(),
+});
+
+/** While importing, a raid may not be stored yet and have no ID. */
+export const importedAttendanceSchema = z.object({
+  entries: entriesSchema,
+  raid: raidKeySchema,
 });
 
 export type Attendance = z.infer<typeof attendanceSchema>;
+export type ImportedAttendance = z.infer<typeof importedAttendanceSchema>;
 export type AttendanceEntry = Attendance["entries"][number];
 
 export interface Person {
@@ -23,15 +34,15 @@ export interface Person {
   playerClass: string | null;
 }
 
-/** What Warcraft Logs knows about a date. */
+/** What Warcraft Logs knows about a raid. */
 export type LoggedRaid =
   | { status: "none" | "off" | "unavailable" }
-  /** `strangers` were only in a larger raid and are new to the app. */
+  /** `strangers` are new to the app and were in a raid for more people. */
   | { present: Person[]; status: "found"; strangers: Person[] };
 
-export interface DatePeople {
+export interface RaidPeople {
   people: Person[];
-  raidDate: string;
+  raid: RaidKey;
 }
 
 /** Officers pick from everyone who was there on this many other dates. */
@@ -50,34 +61,35 @@ export const uniquePeople = (people: Person[]) => {
   return [...byKey.values()];
 };
 
-const getPeople = (dates: DatePeople[]) =>
-  dates.flatMap(({ people }) => people);
+const getPeople = (raids: RaidPeople[]) =>
+  raids.flatMap(({ people }) => people);
 
 const byName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name);
 
 /**
- * Who to show for a date. `appeared` won or wanted something or is in the logs,
+ * Who to show for a raid. `appeared` won or wanted something or is in the logs,
  * so they were there. The export doesn't include people who passed on
- * everything, so `others` lists who was there recently.
+ * everything, so `others` lists who was there recently, or in another raid that
+ * night.
  */
 export const buildChecklist = (
-  raidDate: string,
-  dates: DatePeople[],
+  raid: RaidKey,
+  raids: RaidPeople[],
   logged: LoggedRaid
 ) => {
   const { present, strangers } =
     logged.status === "found" ? logged : { present: [], strangers: [] };
-  const byDate = Map.groupBy(dates, (date) => date.raidDate);
-  const appeared = uniquePeople([
-    ...present,
-    ...getPeople(byDate.get(raidDate) ?? []),
-  ]);
-  byDate.delete(raidDate);
-  const recent = [...byDate]
-    .toSorted(([a], [b]) => b.localeCompare(a))
-    .slice(0, recentDates)
-    .flatMap(([, group]) => group);
+  const key = serializeRaid(raid);
+  const { others = [], own = [] } = Object.groupBy(raids, (other) =>
+    serializeRaid(other.raid) === key ? "own" : "others"
+  );
+  const appeared = uniquePeople([...present, ...getPeople(own)]);
+  const earlierDates = [...new Set(others.map((other) => other.raid.raidDate))]
+    .filter((raidDate) => raidDate !== raid.raidDate)
+    .toSorted((a, b) => b.localeCompare(a));
+  const dates = new Set([raid.raidDate, ...earlierDates.slice(0, recentDates)]);
+  const recent = others.filter((other) => dates.has(other.raid.raidDate));
   const appearedKeys = new Set(appeared.map(({ name }) => toNameKey(name)));
   return {
     appeared: appeared.toSorted(byName),

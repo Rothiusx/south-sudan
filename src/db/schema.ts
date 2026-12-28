@@ -93,12 +93,34 @@ export const instances = pgTable(
   (table) => [unique("instances_name_size_unique").on(table.name, table.size)]
 );
 
-/** A raid is a date. Everything looted that night belongs to it. */
-export const raids = pgTable("raids", {
-  id: id(),
-  /** Europe/Prague, with a 06:00 cutoff. */
-  raidDate: date("raid_date").notNull().unique(),
-});
+/**
+ * One group in one instance on one night. Two groups in the same instance have
+ * different people handing out the loot.
+ */
+export const raids = pgTable(
+  "raids",
+  {
+    id: id(),
+    instanceId: integer("instance_id")
+      .notNull()
+      .references(() => instances.id),
+    /** Who handed out the loot. Empty when the export didn't say. */
+    lootedBy: text("looted_by").notNull().default(""),
+    /** Set when an officer said it's the same raid. Its loot is over there. */
+    mergedIntoId: integer("merged_into_id").references(
+      (): AnyPgColumn => raids.id
+    ),
+    /** Europe/Prague, with a 06:00 cutoff. */
+    raidDate: date("raid_date").notNull(),
+  },
+  (table) => [
+    unique("raids_date_instance_looter_unique").on(
+      table.raidDate,
+      table.instanceId,
+      table.lootedBy
+    ),
+  ]
+);
 
 export const attendance = pgTable(
   "attendance",
@@ -232,21 +254,25 @@ export const ignoredAwards = pgTable("ignored_awards", {
   sourceId: text("source_id").primaryKey(),
 });
 
+/** What someone's loot buttons were called that night, in all their raids. */
 export const buttonLabels = pgTable(
   "button_labels",
   {
     label: text("label").notNull(),
     lootedBy: text("looted_by").notNull(),
-    raidId: integer("raid_id")
-      .notNull()
-      .references(() => raids.id, { onDelete: "cascade" }),
+    raidDate: date("raid_date").notNull(),
     responseId: text("response_id").notNull(),
     source: labelSource("source").notNull(),
     typeCode: text("type_code").notNull().default("default"),
   },
   (table) => [
     primaryKey({
-      columns: [table.raidId, table.lootedBy, table.typeCode, table.responseId],
+      columns: [
+        table.raidDate,
+        table.lootedBy,
+        table.typeCode,
+        table.responseId,
+      ],
     }),
   ]
 );

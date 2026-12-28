@@ -52,6 +52,7 @@ const createLoot = (
   isHidden: false,
   item: { id: 900_001, name: "Emberforged Greatblade", type: "Swords" },
   raidDate: "2026-12-16",
+  raidId: 16,
   replaced: [],
   response: "BiS",
   slot: "Two-Hand",
@@ -61,7 +62,12 @@ const createLoot = (
 });
 
 const awards = [
-  createLoot(1, { raidDate: "2026-12-27", response: "OS", value: os }),
+  createLoot(1, {
+    raidDate: "2026-12-27",
+    raidId: 27,
+    response: "OS",
+    value: os,
+  }),
   createLoot(2, { character: alt }),
   createLoot(3, {
     character: other,
@@ -101,9 +107,14 @@ describe(filterAwards, () => {
 
 describe(toDiscordText, () => {
   it("has one line per character and nothing hidden", () => {
-    expect(toDiscordText("2026-12-16", awards)).toBe(
+    const raid = {
+      name: "Hyjal Summit, Mira Kestrel’s group",
+      raidDate: "2026-12-16",
+    };
+
+    expect(toDiscordText(raid, awards)).toBe(
       [
-        "**Loot of Wed, 16 Dec 2026**",
+        "**Loot of Hyjal Summit, Mira Kestrel’s group, Wed, 16 Dec 2026**",
         "Aldren Voss: Lightwoven Hood (BiS)",
         "Mira Kestrel: Emberforged Greatblade (OS)",
         "Tiny Kestrel: Emberforged Greatblade (BiS)",
@@ -114,6 +125,21 @@ describe(toDiscordText, () => {
 
 const present = (...ids: number[]) =>
   ids.map((characterId) => ({ characterId, status: "present" as const }));
+const createRaid = (
+  id: number,
+  attended: Raid["attended"],
+  overrides: Partial<Raid> = {}
+): Raid => ({
+  attended,
+  id,
+  instance: "Hyjal Summit",
+  instanceSize: 20,
+  isCounted: true,
+  lootedBy: "Aldren Voss",
+  name: "Hyjal Summit",
+  raidDate: `2026-12-${id}`,
+  ...overrides,
+});
 const getTotals = (raids: Raid[]) =>
   getPlayerTotals({ awards, characters: [alt, main, other], raids });
 
@@ -138,10 +164,10 @@ describe(getPlayerTotals, () => {
     expect(single).toMatchObject({ characters: [], total: 1 });
   });
 
-  it("counts a main and an alt on one date as one raid", () => {
+  it("counts a main and an alt in one raid as one raid", () => {
     const [player, single] = getTotals([
-      { attended: present(1, 2), raidDate: "2026-12-16" },
-      { attended: present(1), raidDate: "2026-12-20" },
+      createRaid(16, present(1, 2)),
+      createRaid(20, present(1)),
     ]);
 
     expect(player).toMatchObject({
@@ -155,13 +181,25 @@ describe(getPlayerTotals, () => {
     });
   });
 
-  it("leaves dates without a checklist out of what is per raid", () => {
+  it("counts two groups on one night as two raids, but not Onyxia", () => {
+    const night = { raidDate: "2026-12-16" };
+    const [player, single] = getTotals([
+      createRaid(16, present(1), night),
+      createRaid(17, present(2), night),
+      createRaid(18, present(1, 3), { ...night, isCounted: false }),
+    ]);
+
+    expect(player).toMatchObject({
+      attended: 2,
+      characters: [{ attended: 1 }, { attended: 1 }],
+    });
+    expect(single).toMatchObject({ attended: 0 });
+  });
+
+  it("leaves raids without a checklist out of what is per raid", () => {
     const [player] = getTotals([
-      { attended: [], raidDate: "2026-12-16" },
-      {
-        attended: [{ characterId: 1, status: "bench" }],
-        raidDate: "2026-12-27",
-      },
+      createRaid(16, []),
+      createRaid(27, [{ characterId: 1, status: "bench" }]),
     ]);
 
     // The only BiS was on the 16th, which has no checklist.

@@ -59,14 +59,14 @@ describe(groupByDate, () => {
       {
         count: 1,
         ignored: false,
-        instances: ["Example Raid (20)"],
         raidDate: "2026-12-17",
+        raids: ["Example Raid"],
       },
       {
         count: 1,
         ignored: false,
-        instances: ["Example Raid (20)"],
         raidDate: date,
+        raids: ["Example Raid"],
       },
     ]);
     expect(countSmall({ ...parsed, awards: [...parsed.awards] })).toBe(1);
@@ -146,6 +146,14 @@ describe(buildPreview, () => {
     });
 
     expect(result.missing).toStrictEqual([]);
+  });
+
+  it("doesn't miss loot of a group that isn't in the export", () => {
+    const other = createAward(0, { lootedBy: "Tiny Kestrel" });
+
+    expect(preview([createAward(1)], [toStored(other)]).missing).toStrictEqual(
+      []
+    );
   });
 
   it("reports an ID with a different item as a conflict", () => {

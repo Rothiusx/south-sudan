@@ -10,7 +10,13 @@ import { readLoggedRaids } from "./warcraft-logs.server";
 
 vi.mock(import("#/db/index.server"));
 
-const raidDate = "2026-12-27";
+const raid = {
+  instance: "Hyjal Summit",
+  instanceSize: 20,
+  lootedBy: "Mira Kestrel",
+  raidDate: "2026-12-27",
+};
+const largeRaid = { ...raid, instance: "Onyxia's Lair", instanceSize: 40 };
 const config = {
   WARCRAFT_LOGS_CLIENT_ID: "client",
   WARCRAFT_LOGS_CLIENT_SECRET: "secret",
@@ -69,11 +75,12 @@ describe("attendance from Warcraft Logs", () => {
     vi.restoreAllMocks();
   });
 
-  it("only counts boss fights in raids on that night", () => {
-    const { larger, main } = getRaidPeople(raidDate, [report]);
-
-    expect(getNames(main)).toStrictEqual(["Mira Kestrel", "Aldren Voss"]);
-    expect(getNames(larger)).toStrictEqual([
+  it("only counts boss fights in the raid on that night", () => {
+    expect(getNames(getRaidPeople(raid, [report]))).toStrictEqual([
+      "Mira Kestrel",
+      "Aldren Voss",
+    ]);
+    expect(getNames(getRaidPeople(largeRaid, [report]))).toStrictEqual([
       "Mira Kestrel",
       "Tiny Kestrel",
       "Passing Stranger",
@@ -85,57 +92,89 @@ describe("attendance from Warcraft Logs", () => {
       ...report,
       fights: [{ friendlyPlayers: [1, 7], size: 20, startTime: 0 }],
     };
-    const { main } = getRaidPeople(raidDate, [report, second]);
 
-    expect(main).toStrictEqual([
+    expect(getRaidPeople(raid, [report, second])).toStrictEqual([
       { name: "Mira Kestrel", playerClass: "PALADIN" },
       { name: "Aldren Voss", playerClass: "ROGUE" },
       { name: "Walked By", playerClass: null },
     ]);
   });
 
+  it("keeps two groups in the same instance apart", () => {
+    const second = {
+      ...report,
+      fights: [{ friendlyPlayers: [3, 4], size: 20, startTime: 0 }],
+    };
+    const getGroup = (lootedBy: string) =>
+      getNames(getRaidPeople({ ...raid, lootedBy }, [report, second]));
+
+    expect(getGroup("tiny kestrel")).toStrictEqual([
+      "Tiny Kestrel",
+      "Passing Stranger",
+    ]);
+    expect(getGroup("Mira Kestrel")).toHaveLength(2);
+    expect(getGroup("Not Logged")).toStrictEqual([]);
+    // The export didn't say who it was.
+    expect(getGroup("")).toHaveLength(4);
+  });
+
   it("only takes known people from a larger raid", async () => {
     await db.transaction(async (tx) => {
-      await saveCharacters(tx, [{ name: "tiny kestrel", playerClass: null }]);
+      await saveCharacters(tx, [
+        { name: "Mira Kestrel", playerClass: null },
+        { name: "tiny kestrel", playerClass: null },
+      ]);
     });
-    mockLogs([report]);
+    const fetchMock = mockLogs([report]);
 
-    await expect(readLoggedRaids(config, [raidDate])).resolves.toStrictEqual([
+    await expect(
+      readLoggedRaids(config, [raid, largeRaid])
+    ).resolves.toStrictEqual([
       {
-        raid: {
+        logged: {
           present: [
             { name: "Mira Kestrel", playerClass: "PALADIN" },
             { name: "Aldren Voss", playerClass: "ROGUE" },
+          ],
+          status: "found",
+          strangers: [],
+        },
+        raid,
+      },
+      {
+        logged: {
+          present: [
+            { name: "Mira Kestrel", playerClass: "PALADIN" },
             { name: "Tiny Kestrel", playerClass: "MAGE" },
           ],
           status: "found",
           strangers: [{ name: "Passing Stranger", playerClass: null }],
         },
-        raidDate,
+        raid: largeRaid,
       },
     ]);
+    // One for the token, and one for the night with both raids.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("says when there is no log, no key or no answer", async () => {
     mockLogs([]);
 
-    await expect(readLoggedRaids(config, [raidDate])).resolves.toMatchObject([
-      { raid: { status: "none" } },
+    await expect(readLoggedRaids(config, [raid])).resolves.toMatchObject([
+      { logged: { status: "none" } },
     ]);
 
     mockLogs([], 401);
 
-    await expect(readLoggedRaids(config, [raidDate])).resolves.toMatchObject([
-      { raid: { status: "unavailable" } },
+    await expect(readLoggedRaids(config, [raid])).resolves.toMatchObject([
+      { logged: { status: "unavailable" } },
     ]);
 
     const unused = mockLogs([]);
 
     await expect(
-      readLoggedRaids({ ...config, WARCRAFT_LOGS_CLIENT_ID: undefined }, [
-        raidDate,
-      ])
-    ).resolves.toMatchObject([{ raid: { status: "off" } }]);
+      readLoggedRaids({ ...config, WARCRAFT_LOGS_CLIENT_ID: undefined }, [raid])
+    ).resolves.toMatchObject([{ logged: { status: "off" } }]);
     expect(unused).not.toHaveBeenCalled();
   });
 });

@@ -2,44 +2,43 @@ import {
   ChecklistEditor,
   describeAttendance,
 } from "#/components/attendance/checklist-editor";
-import type {
-  AttendanceEntry,
-  buildChecklist,
-} from "#/lib/attendance/checklist";
+import type { AttendanceEntry } from "#/lib/attendance/checklist";
+import type { getImportChecklists } from "#/lib/import/import-checklists";
 import { formatRaidDate } from "#/lib/raid-date";
 
-export interface DateChecklist {
-  checklist: ReturnType<typeof buildChecklist>;
+type ImportChecklist = ReturnType<typeof getImportChecklists>[number];
+
+interface RaidChecklist extends Omit<ImportChecklist, "entries"> {
   entries: AttendanceEntry[];
   isRecording: boolean;
-  raidDate: string;
 }
 
-/** One checklist for each date in the import that doesn't have one yet. */
+/** One checklist for each raid in the import that doesn't have one yet. */
 export const ImportAttendance = ({
   checklists,
   onChange,
   onToggle,
 }: {
-  checklists: DateChecklist[];
-  onChange: (raidDate: string, entries: AttendanceEntry[]) => void;
-  onToggle: (raidDate: string) => void;
+  checklists: RaidChecklist[];
+  onChange: (id: string, entries: AttendanceEntry[]) => void;
+  onToggle: (id: string) => void;
 }) =>
   checklists.length === 0 ? null : (
     <section className="flex flex-col gap-3">
       <h2 className="mt-2 text-2xl">Attendance</h2>
-      {checklists.map(({ checklist, entries, isRecording, raidDate }) => (
-        <div className="panel p-4" key={raidDate}>
+      {checklists.map(({ checklist, entries, id, isRecording, name, raid }) => (
+        <div className="panel p-4" key={id}>
           <label className="flex items-center gap-2">
             <input
               checked={isRecording}
               onChange={() => {
-                onToggle(raidDate);
+                onToggle(id);
               }}
               type="checkbox"
             />
-            <span className="font-medium">
-              Save attendance of {formatRaidDate(raidDate)}
+            <span className="font-medium">Save attendance of {name}</span>
+            <span className="text-muted-foreground text-sm">
+              {formatRaidDate(raid.raidDate)}
             </span>
           </label>
           {isRecording ? (
@@ -51,7 +50,7 @@ export const ImportAttendance = ({
                 checklist={checklist}
                 entries={entries}
                 onChange={(changed) => {
-                  onChange(raidDate, changed);
+                  onChange(id, changed);
                 }}
               />
             </details>

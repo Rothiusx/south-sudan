@@ -51,21 +51,21 @@ const PlayerPage = () => {
             ? "Attendance not recorded"
             : `Raids attended: ${attended.length}`}
           <span aria-hidden className="ml-3 inline-flex flex-wrap gap-1">
-            {player.raids.toReversed().map(({ raidDate, status }) => (
+            {player.raids.toReversed().map(({ id, status }) => (
               <span
                 className={cn(
                   "border-gold/60 size-3 rounded-[2px] border",
                   statusColors[status]
                 )}
-                key={raidDate}
+                key={id}
               />
             ))}
           </span>
         </summary>
         <ul className="mt-2 flex flex-col gap-1 border-l-2 pl-3">
-          {player.raids.map(({ raidDate, status }) => (
-            <li key={raidDate}>
-              {formatRaidDate(raidDate)}{" "}
+          {player.raids.map(({ id, name, raidDate, status }) => (
+            <li key={id}>
+              {formatRaidDate(raidDate)}, {name}{" "}
               <span className="text-muted-foreground">
                 {statusNames[status]}
               </span>

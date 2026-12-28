@@ -1,84 +1,87 @@
 import type {
-  DatePeople,
   LoggedRaid,
   Person,
+  RaidPeople,
 } from "#/lib/attendance/checklist";
 import { buildChecklist } from "#/lib/attendance/checklist";
 import { toNameKey } from "#/lib/name-key";
+import type { RaidKey } from "#/lib/raid";
+import { nameRaids, serializeRaid } from "#/lib/raid";
 
 import type { Award } from "./award";
-import { getRaidDate } from "./award";
+import { getRaidKey } from "./award";
 import type { StoredAward } from "./changes";
 
-const toDatePeople = (
-  raidDate: string,
-  {
-    contenders,
-    player,
-    playerClass,
-  }: Pick<Award, "player" | "playerClass"> & {
-    contenders?: Award["contenders"] | null;
-  }
-): DatePeople => ({
-  people: [{ name: player, playerClass }, ...(contenders ?? [])].map(
-    (person) => ({ name: person.name, playerClass: person.playerClass })
-  ),
-  raidDate,
+const toRaidPeople = (award: Award | StoredAward): RaidPeople => ({
+  people: [
+    { name: award.player, playerClass: award.playerClass },
+    ...(award.contenders ?? []),
+  ].map(({ name, playerClass }) => ({ name, playerClass })),
+  raid: getRaidKey(award),
 });
 
 /** The server doesn't know people yet who are only in this import. */
-const addKnown = (raid: LoggedRaid, knownKeys: Set<string>): LoggedRaid => {
-  if (raid.status !== "found") {
-    return raid;
+const addKnown = (logged: LoggedRaid, knownKeys: Set<string>): LoggedRaid => {
+  if (logged.status !== "found") {
+    return logged;
   }
   const isKnown = ({ name }: Person) => knownKeys.has(toNameKey(name));
   return {
-    present: [...raid.present, ...raid.strangers.filter(isKnown)],
+    present: [...logged.present, ...logged.strangers.filter(isKnown)],
     status: "found",
-    strangers: raid.strangers.filter((person) => !isKnown(person)),
+    strangers: logged.strangers.filter((person) => !isKnown(person)),
   };
 };
 
-/** A checklist for each ticked date without one. Who was there starts ticked. */
+/** One for each raid on the ticked dates that has none. Who was there is ticked. */
 export const getImportChecklists = ({
   awards,
   dates,
   logged,
   recent,
-  recordedDates,
+  recordedRaids,
   stored,
 }: {
   /** From the export, only what is going to be imported. */
   awards: Award[];
   dates: ReadonlySet<string>;
-  logged: { raid: LoggedRaid; raidDate: string }[];
-  recent: DatePeople[];
-  recordedDates: string[];
+  logged: { logged: LoggedRaid; raid: RaidKey }[];
+  recent: RaidPeople[];
+  recordedRaids: RaidKey[];
   stored: StoredAward[];
 }) => {
-  const people = [
-    ...recent,
-    ...stored
-      .filter(({ removedBy }) => removedBy === null)
-      .map((award) => toDatePeople(award.raidDate, award)),
-    ...awards.map((award) => toDatePeople(getRaidDate(award.sourceId), award)),
-  ];
+  const looted = [
+    ...stored.filter(({ removedBy }) => removedBy === null),
+    ...awards,
+  ].map(toRaidPeople);
+  const people = [...recent, ...looted];
   const knownKeys = new Set(
     [
-      ...people.flatMap((date) => date.people),
-      ...logged.flatMap(({ raid }) =>
-        raid.status === "found" ? raid.present : []
+      ...people.flatMap((raid) => raid.people),
+      ...logged.flatMap(({ logged: found }) =>
+        found.status === "found" ? found.present : []
       ),
     ].map(({ name }) => toNameKey(name))
   );
-  return [...dates]
-    .filter((raidDate) => !recordedDates.includes(raidDate))
-    .map((raidDate) => {
-      const raid = logged.find((date) => date.raidDate === raidDate)?.raid;
+  const logs = new Map(
+    logged.map(({ logged: found, raid }) => [serializeRaid(raid), found])
+  );
+  const recorded = new Set(recordedRaids.map(serializeRaid));
+  const raids = new Map(
+    looted
+      .filter(({ raid }) => dates.has(raid.raidDate))
+      .map(({ raid }) => [serializeRaid(raid), raid])
+  );
+  return nameRaids([...raids.values()])
+    .filter((raid) => !recorded.has(serializeRaid(raid)))
+    .toSorted((a, b) => b.raidDate.localeCompare(a.raidDate))
+    .map(({ name: raidName, ...raid }) => {
+      const id = serializeRaid(raid);
+      const found = logs.get(id);
       const checklist = buildChecklist(
-        raidDate,
+        raid,
         people,
-        raid ? addKnown(raid, knownKeys) : { status: "off" }
+        found ? addKnown(found, knownKeys) : { status: "off" }
       );
       return {
         checklist,
@@ -86,7 +89,9 @@ export const getImportChecklists = ({
           name,
           status: "present" as const,
         })),
-        raidDate,
+        id,
+        name: raidName,
+        raid,
       };
     });
 };

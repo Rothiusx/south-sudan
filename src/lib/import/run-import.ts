@@ -1,11 +1,12 @@
 import {
   getAttendanceContext,
   getLoggedRaids,
-  loggedDatesPerRequest,
+  loggedRaidsPerRequest,
 } from "#/lib/attendance/attendance.functions";
+import { serializeRaid } from "#/lib/raid";
 
 import type { Award, ExportFormat } from "./award";
-import { getRaidDate } from "./award";
+import { getRaidDate, getRaidKey } from "./award";
 import {
   awardsPerRequest,
   beginImport,
@@ -38,11 +39,17 @@ export const loadExport = async (text: string) => {
       )
     ),
   ]);
-  const unrecorded = dates.filter(
-    (raidDate) => !attendance.recordedDates.includes(raidDate)
+  const recorded = new Set(attendance.recordedRaids.map(serializeRaid));
+  const unrecorded = new Map(
+    [...parsed.awards, ...stored.flat()]
+      .map(
+        (award) =>
+          [serializeRaid(getRaidKey(award)), getRaidKey(award)] as const
+      )
+      .filter(([id]) => !recorded.has(id))
   );
   const logged = await Promise.all(
-    chunk(unrecorded, loggedDatesPerRequest).map(
+    chunk([...unrecorded.values()], loggedRaidsPerRequest).map(
       async (data) => await getLoggedRaids({ data })
     )
   );

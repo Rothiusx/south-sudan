@@ -24,7 +24,7 @@ import { Route as AppSettingsPlayersRouteImport } from './routes/_app/settings/p
 import { Route as AppSettingsVisibilityRouteImport } from './routes/_app/settings/visibility'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AppSettingsAttendanceIndexRouteImport } from './routes/_app/settings/attendance/index'
-import { Route as AppSettingsAttendanceRaidDateRouteImport } from './routes/_app/settings/attendance/$raidDate'
+import { Route as AppSettingsAttendanceRaidIdRouteImport } from './routes/_app/settings/attendance/$raidId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -101,10 +101,10 @@ const AppSettingsAttendanceIndexRoute =
     path: '/attendance/',
     getParentRoute: () => AppSettingsRoute,
   } as any)
-const AppSettingsAttendanceRaidDateRoute =
-  AppSettingsAttendanceRaidDateRouteImport.update({
-    id: '/attendance/$raidDate',
-    path: '/attendance/$raidDate',
+const AppSettingsAttendanceRaidIdRoute =
+  AppSettingsAttendanceRaidIdRouteImport.update({
+    id: '/attendance/$raidId',
+    path: '/attendance/$raidId',
     getParentRoute: () => AppSettingsRoute,
   } as any)
 
@@ -122,7 +122,7 @@ export interface FileRoutesByFullPath {
   '/settings/visibility': typeof AppSettingsVisibilityRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/settings/': typeof AppSettingsIndexRoute
-  '/settings/attendance/$raidDate': typeof AppSettingsAttendanceRaidDateRoute
+  '/settings/attendance/$raidId': typeof AppSettingsAttendanceRaidIdRoute
   '/settings/attendance/': typeof AppSettingsAttendanceIndexRoute
 }
 export interface FileRoutesByTo {
@@ -138,7 +138,7 @@ export interface FileRoutesByTo {
   '/settings/visibility': typeof AppSettingsVisibilityRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/settings': typeof AppSettingsIndexRoute
-  '/settings/attendance/$raidDate': typeof AppSettingsAttendanceRaidDateRoute
+  '/settings/attendance/$raidId': typeof AppSettingsAttendanceRaidIdRoute
   '/settings/attendance': typeof AppSettingsAttendanceIndexRoute
 }
 export interface FileRoutesById {
@@ -157,7 +157,7 @@ export interface FileRoutesById {
   '/_app/settings/visibility': typeof AppSettingsVisibilityRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
-  '/_app/settings/attendance/$raidDate': typeof AppSettingsAttendanceRaidDateRoute
+  '/_app/settings/attendance/$raidId': typeof AppSettingsAttendanceRaidIdRoute
   '/_app/settings/attendance/': typeof AppSettingsAttendanceIndexRoute
 }
 export interface FileRouteTypes {
@@ -176,7 +176,7 @@ export interface FileRouteTypes {
     | '/settings/visibility'
     | '/api/auth/$'
     | '/settings/'
-    | '/settings/attendance/$raidDate'
+    | '/settings/attendance/$raidId'
     | '/settings/attendance/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -192,7 +192,7 @@ export interface FileRouteTypes {
     | '/settings/visibility'
     | '/api/auth/$'
     | '/settings'
-    | '/settings/attendance/$raidDate'
+    | '/settings/attendance/$raidId'
     | '/settings/attendance'
   id:
     | '__root__'
@@ -210,7 +210,7 @@ export interface FileRouteTypes {
     | '/_app/settings/visibility'
     | '/api/auth/$'
     | '/_app/settings/'
-    | '/_app/settings/attendance/$raidDate'
+    | '/_app/settings/attendance/$raidId'
     | '/_app/settings/attendance/'
   fileRoutesById: FileRoutesById
 }
@@ -328,11 +328,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsAttendanceIndexRouteImport
       parentRoute: typeof AppSettingsRoute
     }
-    '/_app/settings/attendance/$raidDate': {
-      id: '/_app/settings/attendance/$raidDate'
-      path: '/attendance/$raidDate'
-      fullPath: '/settings/attendance/$raidDate'
-      preLoaderRoute: typeof AppSettingsAttendanceRaidDateRouteImport
+    '/_app/settings/attendance/$raidId': {
+      id: '/_app/settings/attendance/$raidId'
+      path: '/attendance/$raidId'
+      fullPath: '/settings/attendance/$raidId'
+      preLoaderRoute: typeof AppSettingsAttendanceRaidIdRouteImport
       parentRoute: typeof AppSettingsRoute
     }
   }
@@ -343,7 +343,7 @@ interface AppSettingsRouteChildren {
   AppSettingsPlayersRoute: typeof AppSettingsPlayersRoute
   AppSettingsVisibilityRoute: typeof AppSettingsVisibilityRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
-  AppSettingsAttendanceRaidDateRoute: typeof AppSettingsAttendanceRaidDateRoute
+  AppSettingsAttendanceRaidIdRoute: typeof AppSettingsAttendanceRaidIdRoute
   AppSettingsAttendanceIndexRoute: typeof AppSettingsAttendanceIndexRoute
 }
 
@@ -352,7 +352,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsPlayersRoute: AppSettingsPlayersRoute,
   AppSettingsVisibilityRoute: AppSettingsVisibilityRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
-  AppSettingsAttendanceRaidDateRoute: AppSettingsAttendanceRaidDateRoute,
+  AppSettingsAttendanceRaidIdRoute: AppSettingsAttendanceRaidIdRoute,
   AppSettingsAttendanceIndexRoute: AppSettingsAttendanceIndexRoute,
 }
 

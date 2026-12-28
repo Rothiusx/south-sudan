@@ -5,13 +5,17 @@ import { db } from "#/db/index.server";
 import { characters } from "#/db/schema";
 import type { Env } from "#/lib/env-schema";
 import { toNameKey } from "#/lib/name-key";
+import type { RaidKey } from "#/lib/raid";
 
 import type { LoggedRaid } from "./checklist";
+import type { Report } from "./logged-raid";
 import { getRaidPeople, reportSchema } from "./logged-raid";
 
 const host = "https://www.warcraftlogs.com";
 const requestTimeoutMs = 8000;
 const hourMs = 60 * 60 * 1000;
+/** Strangers often fill the group in raids for more people than this. */
+const mainRaidSize = 20;
 
 /** A higher limit is refused as too complex. A night has a few logs at most. */
 const reportsQuery = `
@@ -102,29 +106,25 @@ const readKnownKeys = async (names: string[]) => {
   return new Set(rows.map(({ nameKey }) => nameKey));
 };
 
-const readLoggedRaid = async (
-  token: string,
-  guildId: number,
-  raidDate: string
+const findLoggedRaid = async (
+  raid: RaidKey,
+  reports: Report[]
 ): Promise<LoggedRaid> => {
-  const reports = await fetchReports(token, guildId, raidDate);
-  const { larger, main } = getRaidPeople(raidDate, reports);
-  if (larger.length + main.length === 0) {
+  const people = getRaidPeople(raid, reports);
+  if (people.length === 0) {
     return { status: "none" };
   }
-  const mainKeys = new Set(main.map(({ name }) => toNameKey(name)));
-  const onlyLarger = larger.filter(
-    ({ name }) => !mainKeys.has(toNameKey(name))
+  if (raid.instanceSize <= mainRaidSize) {
+    return { present: people, status: "found", strangers: [] };
+  }
+  const known = await readKnownKeys(people.map(({ name }) => name));
+  const { present = [], strangers = [] } = Object.groupBy(people, ({ name }) =>
+    known.has(toNameKey(name)) ? "present" : "strangers"
   );
-  const known = await readKnownKeys(onlyLarger.map(({ name }) => name));
-  const { present = [], strangers = [] } = Object.groupBy(
-    onlyLarger,
-    ({ name }) => (known.has(toNameKey(name)) ? "present" : "strangers")
-  );
-  return { present: [...main, ...present], status: "found", strangers };
+  return { present, status: "found", strangers };
 };
 
-/** Who was in the guild's logs on these dates. Never fails an import. */
+/** Who was in these raids, from the guild's logs. Never fails an import. */
 export const readLoggedRaids = async (
   {
     WARCRAFT_LOGS_CLIENT_ID: clientId,
@@ -136,28 +136,33 @@ export const readLoggedRaids = async (
     | "WARCRAFT_LOGS_CLIENT_SECRET"
     | "WARCRAFT_LOGS_GUILD_ID"
   >,
-  raidDates: string[]
-): Promise<{ raid: LoggedRaid; raidDate: string }[]> => {
+  raids: RaidKey[]
+): Promise<{ logged: LoggedRaid; raid: RaidKey }[]> => {
   if (
     clientId === undefined ||
     clientSecret === undefined ||
     guildId === undefined
   ) {
-    return raidDates.map((raidDate) => ({ raid: { status: "off" }, raidDate }));
+    return raids.map((raid) => ({ logged: { status: "off" }, raid }));
   }
   try {
     const token = await fetchToken(clientId, clientSecret);
-    return await Promise.all(
-      raidDates.map(async (raidDate) => ({
-        raid: await readLoggedRaid(token, guildId, raidDate),
-        raidDate,
-      }))
+    const nights = await Promise.all(
+      [...Map.groupBy(raids, ({ raidDate }) => raidDate)].map(
+        async ([raidDate, group]) => {
+          const reports = await fetchReports(token, guildId, raidDate);
+          return await Promise.all(
+            group.map(async (raid) => ({
+              logged: await findLoggedRaid(raid, reports),
+              raid,
+            }))
+          );
+        }
+      )
     );
+    return nights.flat();
   } catch (error) {
     console.error("Reading Warcraft Logs failed", error);
-    return raidDates.map((raidDate) => ({
-      raid: { status: "unavailable" },
-      raidDate,
-    }));
+    return raids.map((raid) => ({ logged: { status: "unavailable" }, raid }));
   }
 };

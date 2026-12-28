@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as authSchema from "#/db/auth-schema";
@@ -6,6 +6,7 @@ import { db } from "#/db/index.server";
 import * as schema from "#/db/schema";
 import { readAuditLog } from "#/lib/audit/audit.server";
 import type { Award } from "#/lib/import/award";
+import { getRaidKey } from "#/lib/import/award";
 import {
   deletePermanently,
   finishImport,
@@ -25,10 +26,13 @@ import {
 } from "#/lib/players/players.server";
 
 import {
+  mergeRaid,
   readAttendanceContext,
-  readAttendanceDates,
+  readAttendanceRaids,
   readChecklist,
+  readRaid,
   saveChecklist,
+  splitRaid,
 } from "./attendance.server";
 import type { AttendanceEntry } from "./checklist";
 
@@ -46,7 +50,7 @@ const runImport = async (awards: Award[], entries: AttendanceEntry[] = []) => {
   await saveAwards(importId, awards, officer);
   await finishImport(
     {
-      attendance: entries.length > 0 ? [{ entries, raidDate }] : [],
+      attendance: entries.length > 0 ? [{ entries, raid }] : [],
       ignore: [],
       importId,
       remove: [],
@@ -63,6 +67,23 @@ const awards = [
   createAward(2, { player: "Tiny Kestrel", playerClass: "MAGE" }),
   createAward(3, { player: "Aldren Voss" }),
 ];
+
+const raid = getRaidKey(createAward(0));
+
+const getRaidId = async (lootedBy = "Aldren Voss", date = raidDate) => {
+  const [row] = await db
+    .select({ id: schema.raids.id })
+    .from(schema.raids)
+    .where(
+      and(eq(schema.raids.lootedBy, lootedBy), eq(schema.raids.raidDate, date))
+    );
+  return row?.id ?? 0;
+};
+
+const getChecklist = async (raidId: number) => {
+  const stored = await readRaid(db, raidId);
+  return stored ? await readChecklist(stored, off) : null;
+};
 
 const getCharacterId = async (name: string) => {
   const [row] = await db
@@ -106,8 +127,13 @@ const getTotals = async () => {
 };
 
 const readEntries = async () => {
-  const checklist = await readChecklist(raidDate, off);
+  const checklist = await getChecklist(await getRaidId());
   return checklist?.entries;
+};
+
+const getRaids = async () => {
+  const raids = await readAttendanceRaids();
+  return raids.map(({ name, total }) => [name, total]);
 };
 
 describe("alts and attendance", () => {
@@ -118,6 +144,7 @@ describe("alts and attendance", () => {
     await db.delete(schema.characters);
     await db.delete(schema.players);
     await db.delete(schema.raids);
+    await db.delete(schema.buttonLabels);
     await db.delete(schema.items);
     await db.delete(schema.auditLog);
     await db
@@ -227,7 +254,7 @@ describe("alts and attendance", () => {
       ]);
     });
 
-    it("stay one date when two officers import the same night", async () => {
+    it("stay one raid when two officers import the same night", async () => {
       const [first, second] = await Promise.all([
         startImport("player_export", officer),
         startImport("json", officer),
@@ -241,7 +268,7 @@ describe("alts and attendance", () => {
         [first, second].map(async (importId) => {
           await finishImport(
             {
-              attendance: [{ entries: present("Mira Kestrel"), raidDate }],
+              attendance: [{ entries: present("Mira Kestrel"), raid }],
               ignore: [],
               importId,
               remove: [],
@@ -260,7 +287,10 @@ describe("alts and attendance", () => {
     it("can be edited and emptied, which is logged", async () => {
       await runImport(awards, present("Mira Kestrel", "Aldren Voss"));
       await saveChecklist(
-        { entries: present("Mira Kestrel", "Tiny Kestrel"), raidDate },
+        {
+          entries: present("Mira Kestrel", "Tiny Kestrel"),
+          raidId: await getRaidId(),
+        },
         officer
       );
 
@@ -276,10 +306,18 @@ describe("alts and attendance", () => {
         ],
       });
 
-      await saveChecklist({ entries: [], raidDate }, officer);
+      const raidId = await getRaidId();
+      await saveChecklist({ entries: [], raidId }, officer);
 
-      await expect(readAttendanceDates()).resolves.toStrictEqual([
-        { bench: 0, present: 0, raidDate, total: 0 },
+      await expect(readAttendanceRaids()).resolves.toStrictEqual([
+        {
+          ...raid,
+          bench: 0,
+          id: raidId,
+          name: "Example Raid",
+          present: 0,
+          total: 0,
+        },
       ]);
     });
 
@@ -288,7 +326,8 @@ describe("alts and attendance", () => {
       await runImport([
         createAward(24 * 60, { player: "Quiet Passer", playerClass: "DRUID" }),
       ]);
-      const checklist = await readChecklist("2026-12-17", off);
+      const nextRaid = await getRaidId("Aldren Voss", "2026-12-17");
+      const checklist = await getChecklist(nextRaid);
 
       expect(checklist).toMatchObject({
         checklist: {
@@ -302,16 +341,15 @@ describe("alts and attendance", () => {
         entries: [],
       });
       await expect(readAttendanceContext()).resolves.toMatchObject({
-        recordedDates: [raidDate],
+        recordedRaids: [raid],
       });
-      await expect(readChecklist("2020-01-01", off)).resolves.toBeNull();
     });
 
-    it("don't count while the date has no loot", async () => {
+    it("don't count while the raid has no loot", async () => {
       const importId = await runImport(awards, present("Mira Kestrel"));
       await undoImport(importId, officer);
 
-      await expect(readAttendanceDates()).resolves.toStrictEqual([]);
+      await expect(readAttendanceRaids()).resolves.toStrictEqual([]);
       await expect(readLoot("member")).resolves.toMatchObject({ raids: [] });
     });
 
@@ -330,6 +368,83 @@ describe("alts and attendance", () => {
       await expect(
         readPlayer("member", await getPlayerId("Mira Kestrel"))
       ).resolves.toMatchObject({ raids: [{ status: "absent" }] });
+    });
+  });
+
+  describe("two groups on one night", () => {
+    const secondLooter = "Tiny Kestrel";
+    const both = [
+      ...awards.slice(0, 2),
+      createAward(2, { lootedBy: secondLooter, player: secondLooter }),
+    ];
+
+    it("have their own checklist, and nobody is in both", async () => {
+      await runImport(both, present("Mira Kestrel", "Quiet Passer"));
+      const raidId = await getRaidId(secondLooter);
+      await saveChecklist(
+        { entries: present(secondLooter, "Quiet Passer"), raidId },
+        officer
+      );
+
+      await expect(getRaids()).resolves.toStrictEqual([
+        ["Example Raid, Tiny Kestrel’s group", 2],
+        ["Example Raid, Aldren Voss’s group", 1],
+      ]);
+      await expect(getChecklist(raidId)).resolves.toMatchObject({
+        groups: [{ lootedBy: "Aldren Voss", names: ["Mira Kestrel"] }],
+      });
+      await expect(
+        readPlayer("member", await getPlayerId("Mira Kestrel"))
+      ).resolves.toMatchObject({
+        raids: [
+          { name: "Example Raid, Aldren Voss’s group", status: "present" },
+        ],
+      });
+      // Both moves are logged: into one raid, and out of the other.
+      await expect(db.$count(schema.auditLog)).resolves.toBe(3);
+    });
+
+    it("can be merged, also for later imports, and split again", async () => {
+      await runImport(both, present("Mira Kestrel"));
+      const [raidId, intoId] = [
+        await getRaidId(secondLooter),
+        await getRaidId(),
+      ];
+      await saveChecklist({ entries: present(secondLooter), raidId }, officer);
+      await mergeRaid({ intoId, raidId }, officer);
+      await runImport([createAward(9, { lootedBy: secondLooter })]);
+
+      await expect(getRaids()).resolves.toStrictEqual([["Example Raid", 2]]);
+      await expect(
+        db.$count(schema.awards, eq(schema.awards.raidId, intoId))
+      ).resolves.toBe(4);
+      await expect(
+        saveChecklist({ entries: [], raidId }, officer)
+      ).rejects.toThrow("was merged");
+
+      await splitRaid(raidId, officer);
+
+      await expect(getRaids()).resolves.toStrictEqual([
+        ["Example Raid, Tiny Kestrel’s group", 0],
+        ["Example Raid, Aldren Voss’s group", 2],
+      ]);
+      await expect(
+        db.$count(schema.awards, eq(schema.awards.raidId, raidId))
+      ).resolves.toBe(2);
+    });
+
+    it("can't be merged across dates", async () => {
+      await runImport([awards[0] ?? createAward(0), createAward(24 * 60)]);
+
+      await expect(
+        mergeRaid(
+          {
+            intoId: await getRaidId(),
+            raidId: await getRaidId("Aldren Voss", "2026-12-17"),
+          },
+          officer
+        )
+      ).rejects.toThrow("can't be merged");
     });
   });
 

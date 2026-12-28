@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import type { RaidKey } from "#/lib/raid";
 import { toRaidDate } from "#/lib/raid-date";
 
 const shortText = z.string().trim().max(200);
@@ -59,3 +60,18 @@ export const getAwardedAt = (sourceId: string) =>
 
 export const getRaidDate = (sourceId: string) =>
   toRaidDate(getAwardedAt(sourceId));
+
+export const getRaidKey = ({
+  instance,
+  instanceSize,
+  lootedBy,
+  sourceId,
+}: Pick<
+  Award,
+  "instance" | "instanceSize" | "lootedBy" | "sourceId"
+>): RaidKey => ({
+  instance,
+  instanceSize,
+  lootedBy: lootedBy ?? "",
+  raidDate: getRaidDate(sourceId),
+});

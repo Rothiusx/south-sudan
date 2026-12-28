@@ -17,7 +17,7 @@ A small web app for our WoW Forever guild, South Sudan. The project is called `s
 - Simple attendance, ticked off during import
 - Item icons and tooltips from Wowhead
 
-**Only 20-man raids and larger.** 10-man loot is decided on the spot, so it's left out by default. The two weekly 20-mans share one pool of people, who mix and bring alts. There are **no raid groups, rosters or separate raid pages**. Loot is simply grouped by date.
+**Only 20-man raids and larger.** 10-man loot is decided on the spot, so it's left out by default. The two weekly 20-mans share one pool of people, who mix and bring alts. There are **no rosters or separate raid pages**. Loot is grouped by date and raid.
 
 **Later** (section 11): Blizzard API pictures, wishlists, Discord posts
 
@@ -105,7 +105,7 @@ Recommend Player Export in the UI. JSON works for older raids. **Importing one f
 | Some winners had pressed Pass (`PASS`) or nothing (`WAIT`) | Category "No request", not counted, badge for officers to review |
 | **Boss is unreliable.** Loot is often handed out in one batch, so items land under the last boss. 11 items appear under more than one boss, and one "boss" is a player's name | Show it as "recorded boss" on details only. No boss filter, no grouping by boss |
 | Hyjal Summit and Onyxia were run back to back on 27 Dec | Group by date, whatever the instance |
-| A 3-hour gap within one Hyjal raid on 16 Dec | Never split a date because of a time gap |
+| A 3-hour gap within one Hyjal raid on 16 Dec | Never split a raid because of a time gap |
 | Votes are 0 on every award | Hide votes when an award has none |
 | One player got the same item twice in one night, both as main spec | The addon sometimes awards a session twice. Tick the later one for removal in the preview. Skip this for Disenchant and No request |
 | `date` and `time` are Prague time, rounded to the minute and up to 2 minutes off | Use the timestamp in `id` |
@@ -181,7 +181,7 @@ If an existing `id` arrives with a different item, treat it as a conflict and sh
 | `players` | id, display_name, main_character_id |
 | `characters` | id, player_id, name, name_key (unique), class |
 | `instances` | id, name, size, map_id, difficulty_id, unique on (name, size) |
-| `raids` | id, raid_date (unique) |
+| `raids` | id, raid_date, instance_id, looted_by, merged_into_id, unique on (raid_date, instance_id, looted_by) |
 | `attendance` | raid_id, character_id, status (present / bench), unique on (raid_id, character_id) |
 | `items` | item_id (primary key), name, sub_type, equip_loc |
 | `awards` | id, source_id (unique), raid_id, instance_id, character_id, item_id, recorded_boss, awarded_at, raw_response, response_id, is_award_reason, type_code, looted_by, votes, note, contenders_recorded, replaced_1, replaced_2, deleted_at |
@@ -190,7 +190,7 @@ If an existing `id` arrives with a different item, treat it as a conflict and sh
 | `ignored_awards` | source_id |
 | `response_categories` | id, name, color, sort_order, counts_as_loot, visible_to (members / officers) |
 | `response_names` | id, category_id, name, name_key (unique) |
-| `button_labels` | raid_id, looted_by, type_code, response_id, label, source (detected / manual) |
+| `button_labels` | raid_date, looted_by, type_code, response_id, label, source (detected / manual) |
 | `imports` | id, created_by, created_at, format, counts, status |
 | `audit_log` | actor, action, entity, before, after, at |
 
@@ -203,11 +203,14 @@ Rules:
 
 ## 6. Dates, alts and attendance
 
-### Dates
+### Raids
 
-A "raid" is only a date. Everything looted that night belongs to it, whatever the instance: 27 Dec covers both Hyjal Summit and Onyxia. There's no splitting, naming or merging. If the date already exists, an import adds to it.
+A raid is one group in one instance on one night. 27 Dec has three: Hyjal Summit twice, with a different person handing out the loot, and Onyxia. If the raid already exists, an import adds to it.
 
-The date exists for two reasons: headings in the loot table, and attendance.
+- A new raid starts when the instance or the person handing out the loot is different. Nothing else splits one.
+- If only the loot master changed, an officer merges the two under **Settings → Attendance**. That can be taken back, and later imports respect it.
+- The group is only named when there were several in one instance that night: "Hyjal Summit, Mira Kestrel's group".
+- Onyxia has its own section and attendance, but isn't a raid attended, because it only takes a few minutes. Its loot counts. See `src/config/raids.ts`.
 
 ### Alts
 
@@ -219,16 +222,17 @@ Officers link characters to one player in **Settings → Players** and choose a 
 
 ### Attendance
 
-One checklist per date, filled in during import and editable later.
+One checklist per raid, filled in during import and editable later.
 
-- List everyone from the last four dates, plus anyone who appears in this date's awards.
+- List everyone from the last four dates, plus anyone who appears in this raid's awards.
 - Pre-tick winners and contenders. The export doesn't include people who passed on everything.
-- Also pre-tick everyone from the guild's Warcraft Logs who fought a boss in a 20-man raid that night. People seen only in a larger raid are ticked if the app already knows them, otherwise only listed. Without logs, the rest needs a manual tick.
+- Also pre-tick everyone from the guild's Warcraft Logs who fought a boss in this raid, meaning a fight of the same size with the loot master in it. In raids for more than 20 people, only people the app already knows are ticked, the others are listed. Without logs, the rest needs a manual tick.
 - Two statuses: present or bench. Both count as attended.
 - Add missing people by pasting names, one per line.
-- Show **raids attended** (dates), not a percentage. With two raids a week and changing line-ups, there's no fair "should have attended" number.
-- Count per player: if someone brings a main and an alt on the same date, that counts once.
-- A date without a checklist shows "Not recorded". Leave it out of per-raid figures.
+- Nobody can be in two groups of the same instance on one night, so ticking someone in one takes them out of the other. Being in one never shows as missing the other.
+- Show **raids attended**, not a percentage. With two raids a week and changing line-ups, there's no fair "should have attended" number.
+- Count per player: if someone brings a main and an alt to the same raid, that counts once. In two different groups, it's two raids.
+- A raid without a checklist shows "Not recorded". Leave it out of per-raid figures.
 - Re-importing never overwrites a saved checklist.
 
 ## 7. Response settings
@@ -327,7 +331,7 @@ Env vars, validated with Zod at startup: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `
 | Page | Content |
 | --- | --- |
 | **Overview** `/` | One row per player: BiS, Mob Type BiS, Upgrade, OS, raids attended, BiS + Upgrade per raid, date of last BiS or Upgrade. Expands to characters |
-| **Loot** `/loot` | All awards, newest first, with a heading per date. An officer or member can copy a date's list for Discord. Filters: player, class, item, item type, instance, category, date range. Filters live in the URL |
+| **Loot** `/loot` | All awards, newest first, with a heading per date and a section per raid. An officer or member can copy a raid's list for Discord. Filters: player, class, item, item type, instance, category, date range. Filters live in the URL |
 | **Player** `/players/$id` | Counts and attendance, timeline of awards per character, replaced gear, items they wanted but didn't get |
 | **Item** `/items/$id` | Everyone who got it, and everyone who wanted it and still hasn't |
 | **Import** `/import` | Officers and admin. Paste, choose dates, preview, tick attendance, confirm |
@@ -383,8 +387,8 @@ Use Wowhead's tooltip script. No Blizzard API is needed.
 **Phase 4: Alts and attendance.** Done when:
 
 - [ ] Linking an alt combines the player row and keeps separate character counts, and unlinking restores it
-- [ ] A main and an alt on one date count as one raid attended
-- [ ] Two officers importing the same night end up with one date
+- [ ] A main and an alt in one raid count as one raid attended
+- [ ] Two officers importing the same night end up with the same raids
 - [ ] Re-importing keeps saved checklists as they were
 
 **Phase 5: Views.** Overview, loot table, player and item pages, contenders, corrections, icons. Done when:

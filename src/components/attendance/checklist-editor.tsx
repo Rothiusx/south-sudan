@@ -20,7 +20,7 @@ interface Row {
 }
 
 const logsMessages = {
-  none: "Warcraft Logs has no raid on this date yet. If the log is uploaded later, open this date under Settings → Attendance.",
+  none: "This raid isn’t in the guild’s Warcraft Logs yet. If someone uploads it later, open the raid under Settings → Attendance.",
   off: null,
   unavailable: "Warcraft Logs can’t be reached right now.",
 };
@@ -47,7 +47,7 @@ const LogsNote = ({
       <p>
         Warcraft Logs shows {present.length} people.
         {strangers.length > 0
-          ? ` ${strangers.length} more were only in a larger raid and are new to the app, so they aren’t ticked.`
+          ? ` ${strangers.length} more are new to the app, so they aren’t ticked.`
           : null}
       </p>
       {missing.length > 0 ? (

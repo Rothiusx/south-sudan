@@ -63,7 +63,7 @@ const DatePicker = ({
     <legend className="float-left mb-2 w-full font-medium">
       Dates to import
     </legend>
-    {groups.map(({ count, ignored, instances, raidDate }) => (
+    {groups.map(({ count, ignored, raidDate, raids }) => (
       <label className="flex items-start gap-2" key={raidDate}>
         <input
           checked={dates.has(raidDate)}
@@ -76,9 +76,13 @@ const DatePicker = ({
         <span>
           {formatRaidDate(raidDate)}
           <span className="text-muted-foreground block text-sm">
-            {count} awards, {instances.join(", ")}
-            {ignored ? ". Left out last time" : null}
+            {count} awards{ignored ? ". Left out last time" : null}
           </span>
+          {raids.map((name) => (
+            <span className="text-muted-foreground block text-sm" key={name}>
+              {name}
+            </span>
+          ))}
         </span>
       </label>
     ))}
@@ -219,8 +223,8 @@ export const ImportReview = ({
     stored: context.stored,
   }).map((list) => ({
     ...list,
-    entries: editedLists.get(list.raidDate) ?? list.entries,
-    isRecording: !skippedLists.has(list.raidDate),
+    entries: editedLists.get(list.id) ?? list.entries,
+    isRecording: !skippedLists.has(list.id),
   }));
   const recorded = checklists.filter(
     ({ entries, isRecording }) => isRecording && entries.length > 0
@@ -237,10 +241,7 @@ export const ImportReview = ({
   const confirm = useMutation({
     mutationFn: async () => {
       const counts = await confirmImport({
-        attendance: recorded.map(({ entries, raidDate }) => ({
-          entries,
-          raidDate,
-        })),
+        attendance: recorded.map(({ entries, raid }) => ({ entries, raid })),
         awards: [...preview.new, ...preview.changed.map(({ award }) => award)],
         format: parsed.format,
         ignore: preview.ignore,
@@ -358,11 +359,11 @@ export const ImportReview = ({
 
       <ImportAttendance
         checklists={checklists}
-        onChange={(raidDate, entries) => {
-          setEditedLists((edited) => new Map(edited).set(raidDate, entries));
+        onChange={(id, entries) => {
+          setEditedLists((edited) => new Map(edited).set(id, entries));
         }}
-        onToggle={(raidDate) => {
-          setSkippedLists((skipped) => toggle(skipped, raidDate));
+        onToggle={(id) => {
+          setSkippedLists((skipped) => toggle(skipped, id));
         }}
       />
 

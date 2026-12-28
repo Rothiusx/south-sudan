@@ -33,22 +33,25 @@ const HaulItem = ({
   );
 };
 
-/** What everyone took home from one raid. */
+/** What everyone took home, best first. Four items fit next to each other. */
 export const RaidHaul = ({ awards }: { awards: LootAward[] }) => {
   const winners = [
-    ...Map.groupBy(awards, ({ character }) => character.id).values(),
+    ...Map.groupBy(
+      awards.toSorted((a, b) => (a.value?.order ?? 0) - (b.value?.order ?? 0)),
+      ({ character }) => character.id
+    ).values(),
   ].toSorted((a, b) => b.length - a.length);
   return (
-    <ul className="flex flex-wrap gap-x-7 gap-y-4 [--slot:2.75rem]">
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.625rem,1fr))] gap-x-3 gap-y-4 [--slot:2.125rem]">
       {winners.map((received) => {
         const [first] = received;
         return first ? (
           <li
-            className="flex flex-col gap-1.5 text-sm"
+            className="flex min-w-0 flex-col gap-1.5 text-sm"
             key={first.character.id}
           >
             <CharacterLink character={first.character} />
-            <span className="flex gap-1.5">
+            <span className="flex flex-wrap gap-1.5">
               {received.map((award) => (
                 <HaulItem award={award} key={award.id} />
               ))}

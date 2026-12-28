@@ -27,17 +27,18 @@ import {
   items,
   raids,
 } from "#/db/schema";
-import { writeAttendance } from "#/lib/attendance/attendance.server";
-import type { Attendance } from "#/lib/attendance/checklist";
+import { importAttendance } from "#/lib/attendance/attendance.server";
+import type { ImportedAttendance } from "#/lib/attendance/checklist";
 import { saveCharacters } from "#/lib/characters.server";
 import { toNameKey } from "#/lib/name-key";
+import { serializeRaid } from "#/lib/raid";
 import {
   readResponses,
   refreshButtonLabels,
 } from "#/lib/responses/responses.server";
 
 import type { Award, Contender, ExportFormat } from "./award";
-import { getAwardedAt, getRaidDate } from "./award";
+import { getAwardedAt, getRaidKey } from "./award";
 import type { ChangedField, StoredAward } from "./changes";
 import { getChanges } from "./changes";
 
@@ -148,16 +149,12 @@ const uniqueBy = <T>(values: T[], getKey: (value: T) => string) => [
   ...new Map(values.map((value) => [getKey(value), value])).values(),
 ];
 
-const saveRaids = async (tx: Transaction, dates: string[]) => {
-  await tx
-    .insert(raids)
-    .values(dates.map((raidDate) => ({ raidDate })))
-    .onConflictDoNothing();
-  const rows = await tx
-    .select()
-    .from(raids)
-    .where(inArray(raids.raidDate, dates));
-  return new Map(rows.map(({ id, raidDate }) => [raidDate, id]));
+const getId = <Key>(ids: Map<Key, number>, key: Key) => {
+  const id = ids.get(key);
+  if (id === undefined) {
+    throw new Error(`Missing row for ${String(key)}`);
+  }
+  return id;
 };
 
 const toInstanceKey = (name: string, size: number) => `${name}-${size}`;
@@ -188,6 +185,53 @@ const saveInstances = async (tx: Transaction, batch: Award[]) => {
   );
 };
 
+/** Returns IDs by raid key. A merged raid has the ID of the one it's in. */
+const saveRaids = async (
+  tx: Transaction,
+  batch: Award[],
+  instanceIds: Map<string, number>
+) => {
+  const keys = uniqueBy(batch.map(getRaidKey), serializeRaid).map((key) => ({
+    ...key,
+    instanceId: getId(
+      instanceIds,
+      toInstanceKey(key.instance, key.instanceSize)
+    ),
+  }));
+  await tx
+    .insert(raids)
+    .values(
+      keys.map(({ instanceId, lootedBy, raidDate }) => ({
+        instanceId,
+        lootedBy,
+        raidDate,
+      }))
+    )
+    .onConflictDoNothing();
+  const rows = await tx
+    .select()
+    .from(raids)
+    .where(
+      inArray(
+        raids.raidDate,
+        keys.map(({ raidDate }) => raidDate)
+      )
+    );
+  return new Map(
+    keys.flatMap((key) => {
+      const raid = rows.find(
+        ({ instanceId, lootedBy, raidDate }) =>
+          instanceId === key.instanceId &&
+          lootedBy === key.lootedBy &&
+          raidDate === key.raidDate
+      );
+      return raid
+        ? [[serializeRaid(key), raid.mergedIntoId ?? raid.id] as const]
+        : [];
+    })
+  );
+};
+
 const saveItems = async (tx: Transaction, batch: Award[]) => {
   await tx
     .insert(items)
@@ -208,14 +252,6 @@ const saveItems = async (tx: Transaction, batch: Award[]) => {
       },
       target: items.itemId,
     });
-};
-
-const getId = <Key>(ids: Map<Key, number>, key: Key) => {
-  const id = ids.get(key);
-  if (id === undefined) {
-    throw new Error(`Missing row for ${String(key)}`);
-  }
-  return id;
 };
 
 const saveContenders = async (
@@ -260,10 +296,8 @@ const saveAwardRows = async (
   importId: number
 ) => {
   const batch = pending.map(({ award }) => award);
-  const raidIds = await saveRaids(tx, [
-    ...new Set(batch.map(({ sourceId }) => getRaidDate(sourceId))),
-  ]);
   const instanceIds = await saveInstances(tx, batch);
+  const raidIds = await saveRaids(tx, batch, instanceIds);
   await saveItems(tx, batch);
   const characterIds = await saveCharacters(
     tx,
@@ -290,7 +324,7 @@ const saveAwardRows = async (
       itemId: award.itemId,
       lootedBy: award.lootedBy,
       note: award.note,
-      raidId: getId(raidIds, getRaidDate(award.sourceId)),
+      raidId: getId(raidIds, serializeRaid(getRaidKey(award))),
       rawResponse: award.response,
       recordedBoss: award.boss,
       replaced1: pick("replaced1"),
@@ -315,6 +349,7 @@ const saveAwardRows = async (
         isAwardReason: excluded(awards.isAwardReason),
         lootedBy: excluded(awards.lootedBy),
         note: excluded(awards.note),
+        raidId: excluded(awards.raidId),
         rawResponse: excluded(awards.rawResponse),
         recordedBoss: excluded(awards.recordedBoss),
         replaced1: excluded(awards.replaced1),
@@ -428,7 +463,7 @@ export const saveAwards = async (
 };
 
 export interface FinishImportInput {
-  attendance: Attendance[];
+  attendance: ImportedAttendance[];
   ignore: string[];
   importId: number;
   remove: string[];
@@ -464,7 +499,7 @@ export const finishImport = async (
         .values(ignore.map((sourceId) => ({ sourceId })))
         .onConflictDoNothing();
     }
-    await writeAttendance(tx, attendance, userId, "fill-in");
+    await importAttendance(tx, attendance, userId);
     await refreshButtonLabels(tx);
     const total = {
       ...counts,

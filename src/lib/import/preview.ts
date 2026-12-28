@@ -1,8 +1,9 @@
 import { toNameKey } from "#/lib/name-key";
+import { nameRaids, serializeRaid } from "#/lib/raid";
 import { isButtonNumber, isPlaceholder } from "#/lib/responses/resolve";
 
 import type { Award } from "./award";
-import { getAwardedAt, getRaidDate } from "./award";
+import { getAwardedAt, getRaidDate, getRaidKey } from "./award";
 import type { Change, StoredAward } from "./changes";
 import { getChanges } from "./changes";
 import type { ParsedExport } from "./parse-export";
@@ -25,8 +26,8 @@ export interface DateGroup {
   count: number;
   /** Left out of an earlier import, so not ticked by default. */
   ignored: boolean;
-  instances: string[];
   raidDate: string;
+  raids: string[];
 }
 
 const isLargeEnough = (award: Award, includeSmall: boolean) =>
@@ -52,14 +53,15 @@ export const groupByDate = (
       ignored:
         !storedDates.has(raidDate) &&
         group.some(({ sourceId }) => ignored.has(sourceId)),
-      instances: [
-        ...new Set(
-          group.map(({ instance, instanceSize }) =>
-            instanceSize === 0 ? instance : `${instance} (${instanceSize})`
-          )
-        ),
-      ],
       raidDate,
+      raids: nameRaids([
+        ...new Map(
+          group.map((award) => [
+            serializeRaid(getRaidKey(award)),
+            getRaidKey(award),
+          ])
+        ).values(),
+      ]).map(({ name }) => name),
     }))
     .toSorted((a, b) => b.raidDate.localeCompare(a.raidDate));
 };
@@ -143,6 +145,9 @@ const findMissing = (
   added: Award[]
 ): Preview["missing"] => {
   const exportedIds = new Set(awards.map(({ sourceId }) => sourceId));
+  const exportedRaids = new Set(
+    awards.map((award) => serializeRaid(getRaidKey(award)))
+  );
   const times = awards.map(({ sourceId }) => getAwardedAt(sourceId).getTime());
   const first = Math.min(...times);
   const last = Math.max(...times);
@@ -153,12 +158,19 @@ const findMissing = (
   );
 
   return stored
-    .filter(({ removedBy, sourceId }) => {
+    .filter((award) => {
+      const { removedBy, sourceId } = award;
       const time = getAwardedAt(sourceId).getTime();
       // JSON follows the in-game filters, so it may only cover a part.
       const isCovered =
         format === "player_export" || (time >= first && time <= last);
-      return removedBy === null && isCovered && !exportedIds.has(sourceId);
+      return (
+        removedBy === null &&
+        isCovered &&
+        // Someone from another group may not have this group's loot.
+        exportedRaids.has(serializeRaid(getRaidKey(award))) &&
+        !exportedIds.has(sourceId)
+      );
     })
     .map((award) => ({
       looksLikeReaward:

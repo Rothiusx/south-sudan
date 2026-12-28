@@ -17,14 +17,14 @@ import {
 import { getLoot } from "#/lib/loot/loot.functions";
 import type { Character, LootAward, Raid } from "#/lib/loot/loot.server";
 import { formatRaidDate } from "#/lib/raid-date";
-import { getScene, rankInstances } from "#/lib/raid-scene";
+import { getScene } from "#/lib/raid-scene";
 
 /** Every date adds dozens of icons to load, so older ones wait. */
 const datesPerPage = 4;
 
 /** Counts players, so a main and an alt are one. */
-const describeRaid = (raid: Raid | undefined, characters: Character[]) => {
-  if (!raid || raid.attended.length === 0) {
+const describeAttendance = (raid: Raid, characters: Character[]) => {
+  if (raid.attended.length === 0) {
     return "Attendance not recorded";
   }
   const ids = new Set(raid.attended.map(({ characterId }) => characterId));
@@ -34,55 +34,41 @@ const describeRaid = (raid: Raid | undefined, characters: Character[]) => {
   return `${attended.size} players attended`;
 };
 
-/** The pictures of a night's raids, side by side. */
-const RaidBanner = ({ instances }: { instances: string[] }) => (
-  <div aria-hidden className="absolute inset-0 -z-10 flex overflow-hidden">
-    {[...new Set(instances.map(getScene))].map((scene) => (
-      <div
-        className="border-gold/50 -ml-12 flex-1 -skew-x-12 overflow-hidden border-l-2 first:border-l-0 last:-mr-12"
-        key={scene}
-      >
-        <div
-          className="-mx-12 h-full skew-x-12 bg-cover bg-[70%_62%]"
-          style={{ backgroundImage: `url(${scene})` }}
-        />
-      </div>
-    ))}
-    <div className="from-background/95 to-background/10 absolute inset-0 bg-linear-to-t" />
-  </div>
-);
-
-const DateSection = ({
+const RaidSection = ({
   attendance,
   awards,
   canEdit,
-  raidDate,
+  raid,
 }: {
   attendance: string;
   awards: LootAward[];
   canEdit: boolean;
-  raidDate: string;
+  raid: Raid;
 }) => {
   const copy = useMutation({
     mutationFn: async () => {
-      await navigator.clipboard.writeText(toDiscordText(raidDate, awards));
+      await navigator.clipboard.writeText(toDiscordText(raid, awards));
     },
   });
-  const instances = rankInstances(awards);
   return (
-    <section className="panel mt-8 overflow-hidden">
+    <section className="panel mt-3 overflow-hidden">
       <div className="relative isolate flex flex-wrap items-end gap-x-6 gap-y-2 border-b px-4 pt-14 pb-3">
-        <RaidBanner instances={instances} />
-        <div className="w-full sm:w-auto">
-          <h2 className="text-2xl text-white">{formatRaidDate(raidDate)}</h2>
-          <p className="text-sm">{instances.join(" and ")}</p>
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-cover bg-[70%_62%]"
+          style={{ backgroundImage: `url(${getScene(raid.instance)})` }}
+        >
+          <div className="from-background/95 to-background/10 absolute inset-0 bg-linear-to-t" />
         </div>
+        <h3 className="font-display w-full text-xl text-white sm:w-auto">
+          {raid.name}
+        </h3>
         <ResponseCounts awards={awards} />
         {canEdit ? (
           <Link
             className="hover:text-gold text-sm underline underline-offset-4"
-            params={{ raidDate }}
-            to="/settings/attendance/$raidDate"
+            params={{ raidId: String(raid.id) }}
+            to="/settings/attendance/$raidId"
           >
             {attendance}
           </Link>
@@ -123,7 +109,13 @@ const LootPage = () => {
 
   const isOfficer = hasRole(access.role, "officer");
   const awards = filterAwards(loot.awards, search);
-  const dates = [...Map.groupBy(awards, ({ raidDate }) => raidDate)];
+  const byRaid = Map.groupBy(awards, ({ raidId }) => raidId);
+  const nights = [
+    ...Map.groupBy(
+      loot.raids.filter(({ id }) => byRaid.has(id)),
+      ({ raidDate }) => raidDate
+    ),
+  ];
 
   const setSearch = async (changes: LootSearch) => {
     await navigate({
@@ -147,26 +139,28 @@ const LootPage = () => {
         }}
         search={search}
       />
-      {dates.length === 0 ? (
+      {nights.length === 0 ? (
         <p className="text-muted-foreground mt-8">
           {loot.awards.length === 0
             ? "No loot imported yet."
             : "Nothing matches these filters."}
         </p>
       ) : null}
-      {dates.slice(0, dateCount).map(([raidDate, received]) => (
-        <DateSection
-          attendance={describeRaid(
-            loot.raids.find((raid) => raid.raidDate === raidDate),
-            loot.characters
-          )}
-          awards={received}
-          canEdit={isOfficer}
-          key={raidDate}
-          raidDate={raidDate}
-        />
+      {nights.slice(0, dateCount).map(([raidDate, raids]) => (
+        <section className="mt-8" key={raidDate}>
+          <h2 className="text-2xl text-white">{formatRaidDate(raidDate)}</h2>
+          {raids.map((raid) => (
+            <RaidSection
+              attendance={describeAttendance(raid, loot.characters)}
+              awards={byRaid.get(raid.id) ?? []}
+              canEdit={isOfficer}
+              key={raid.id}
+              raid={raid}
+            />
+          ))}
+        </section>
       ))}
-      {dates.length > dateCount ? (
+      {nights.length > dateCount ? (
         <Button
           className="mt-6"
           onClick={() => {

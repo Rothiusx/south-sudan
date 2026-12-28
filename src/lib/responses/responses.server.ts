@@ -54,12 +54,11 @@ const readLabels = async (source: Source): Promise<ButtonLabel[]> =>
     .select({
       label: buttonLabels.label,
       lootedBy: buttonLabels.lootedBy,
-      raidDate: raids.raidDate,
+      raidDate: buttonLabels.raidDate,
       responseId: buttonLabels.responseId,
       typeCode: buttonLabels.typeCode,
     })
-    .from(buttonLabels)
-    .innerJoin(raids, eq(raids.id, buttonLabels.raidId));
+    .from(buttonLabels);
 
 /**
  * Learns what each master looter called their buttons, from awards that have
@@ -68,26 +67,27 @@ const readLabels = async (source: Source): Promise<ButtonLabel[]> =>
 export const refreshButtonLabels = async (tx: Transaction) => {
   await tx.delete(buttonLabels).where(eq(buttonLabels.source, "detected"));
   await tx.execute(sql`
-    insert into ${buttonLabels} (raid_id, looted_by, type_code, response_id, label, source)
-    select distinct on (raid_id, looted_by, type_code, response_id)
-      raid_id, looted_by, type_code, response_id, label, 'detected'
+    insert into ${buttonLabels} (raid_date, looted_by, type_code, response_id, label, source)
+    select distinct on (raid_date, looted_by, type_code, response_id)
+      raid_date, looted_by, type_code, response_id, label, 'detected'
     from (
       select
-        raid_id,
-        looted_by,
+        ${raids.raidDate} as raid_date,
+        ${awards.lootedBy} as looted_by,
         coalesce(type_code, ${defaultTypeCode}) as type_code,
         response_id,
         trim(raw_response) as label,
         count(*) as uses
       from ${awards}
+      inner join ${raids} on ${raids.id} = ${awards.raidId}
       where deleted_at is null
-        and looted_by is not null
+        and ${awards.lootedBy} is not null
         and not is_award_reason
         and response_id ~ '^[0-9]+$'
         and lower(trim(raw_response)) not in ('', 'response')
       group by 1, 2, 3, 4, 5
     ) as used
-    order by raid_id, looted_by, type_code, response_id, uses desc, label
+    order by raid_date, looted_by, type_code, response_id, uses desc, label
     on conflict do nothing
   `);
 };
@@ -543,26 +543,24 @@ export const setButtonName = async (
     await refreshButtonLabels(tx);
     if (label !== null) {
       const { unnamed } = await readUsage(tx);
-      const raidDates = unnamed
-        .filter(
-          (button) =>
-            button.lootedBy === lootedBy &&
-            button.typeCode === typeCode &&
-            button.responseId === responseId
-        )
-        .flatMap((button) => button.raidDates);
-      const raidRows = await tx
-        .select({ id: raids.id })
-        .from(raids)
-        .where(inArray(raids.raidDate, raidDates));
-      if (raidRows.length === 0) {
+      const raidDates = new Set(
+        unnamed
+          .filter(
+            (button) =>
+              button.lootedBy === lootedBy &&
+              button.typeCode === typeCode &&
+              button.responseId === responseId
+          )
+          .flatMap((button) => button.raidDates)
+      );
+      if (raidDates.size === 0) {
         throw new Error("This button already has a name.");
       }
       await tx.insert(buttonLabels).values(
-        raidRows.map(({ id }) => ({
+        [...raidDates].map((raidDate) => ({
           label,
           lootedBy,
-          raidId: id,
+          raidDate,
           responseId,
           source: "manual" as const,
           typeCode,
