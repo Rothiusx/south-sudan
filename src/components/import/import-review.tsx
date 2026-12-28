@@ -1,16 +1,17 @@
 import { useMutation } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import type { AttendanceEntry } from "#/lib/attendance/checklist";
+import { getAwardedAt } from "#/lib/import/award";
 import { getImportChecklists } from "#/lib/import/import-checklists";
 import type { ImportCounts } from "#/lib/import/import.server";
 import type { DateGroup, Preview } from "#/lib/import/preview";
 import { buildPreview, countSmall, groupByDate } from "#/lib/import/preview";
 import type { LoadedExport } from "#/lib/import/run-import";
 import { confirmImport } from "#/lib/import/run-import";
-import { formatRaidDate } from "#/lib/raid-date";
+import { formatDateTime, formatRaidDate } from "#/lib/raid-date";
 
 import { AwardLine } from "./award-line";
 import { ImportAttendance } from "./import-attendance";
@@ -122,18 +123,6 @@ const Warnings = ({
         </li>
       ))}
     </Group>
-    <Group
-      count={preview.repeated.length}
-      hint="The same player got the same item more than once on one date. Check that this is right."
-      open
-      title="Same item twice"
-    >
-      {preview.repeated.flat().map((award) => (
-        <li key={award.sourceId}>
-          <AwardLine award={award} />
-        </li>
-      ))}
-    </Group>
   </>
 );
 
@@ -143,22 +132,22 @@ const TickList = ({
   ticked,
 }: {
   onToggle: (sourceId: string) => void;
-  rows: { label?: string; stored: Preview["missing"][number]["stored"] }[];
+  rows: { award: ComponentProps<typeof AwardLine>["award"]; label?: string }[];
   ticked: ReadonlySet<string>;
 }) =>
-  rows.map(({ label, stored }) => (
-    <li key={stored.sourceId}>
+  rows.map(({ award, label }) => (
+    <li key={award.sourceId}>
       <label className="flex items-start gap-2">
         <input
-          checked={ticked.has(stored.sourceId)}
+          checked={ticked.has(award.sourceId)}
           className="mt-1"
           onChange={() => {
-            onToggle(stored.sourceId);
+            onToggle(award.sourceId);
           }}
           type="checkbox"
         />
         <span>
-          <AwardLine award={stored} />
+          <AwardLine award={award} />
           {label}
         </span>
       </label>
@@ -201,12 +190,22 @@ export const ImportReview = ({
   );
   const preview = buildPreview(parsed, context, { dates, includeSmall });
   const remove = new Set(
-    preview.missing
+    [
+      ...preview.missing.map(({ looksLikeReaward, stored }) => ({
+        isDefault: looksLikeReaward,
+        sourceId: stored.sourceId,
+      })),
+      // Once stored, it was seen before, so it's only removed on purpose.
+      ...preview.repeated.map(({ award, isNew }) => ({
+        isDefault: isNew,
+        sourceId: award.sourceId,
+      })),
+    ]
       .filter(
-        ({ looksLikeReaward, stored }) =>
-          looksLikeReaward !== switchedRemovals.has(stored.sourceId)
+        ({ isDefault, sourceId }) =>
+          isDefault !== switchedRemovals.has(sourceId)
       )
-      .map(({ stored }) => stored.sourceId)
+      .map(({ sourceId }) => sourceId)
   );
   const restored = preview.removedEarlier.filter(({ sourceId }) =>
     restore.has(sourceId)
@@ -276,6 +275,23 @@ export const ImportReview = ({
       </h2>
       <Warnings preview={preview} unreadable={parsed.unreadable} />
       <Group
+        count={preview.repeated.length}
+        hint="The same player got the same item twice on one date, which the addon sometimes does by mistake. Ticked ones are removed, and stay removed when you import again. Untick it if they really got two, such as a pair of weapons."
+        open
+        title="Awarded twice"
+      >
+        <TickList
+          onToggle={(sourceId) => {
+            setSwitchedRemovals((switched) => toggle(switched, sourceId));
+          }}
+          rows={preview.repeated.map(({ award, first }) => ({
+            award,
+            label: `First awarded ${formatDateTime(getAwardedAt(first.sourceId))}`,
+          }))}
+          ticked={remove}
+        />
+      </Group>
+      <Group
         count={preview.missing.length}
         hint="These are stored, but not in this export. Tick the ones to remove. You can restore them later."
         open
@@ -286,8 +302,8 @@ export const ImportReview = ({
             setSwitchedRemovals((switched) => toggle(switched, sourceId));
           }}
           rows={preview.missing.map(({ looksLikeReaward, stored }) => ({
+            award: stored,
             label: looksLikeReaward ? "Looks like a re-award" : undefined,
-            stored,
           }))}
           ticked={remove}
         />
@@ -301,7 +317,7 @@ export const ImportReview = ({
           onToggle={(sourceId) => {
             setRestore((ticked) => toggle(ticked, sourceId));
           }}
-          rows={preview.removedEarlier.map((stored) => ({ stored }))}
+          rows={preview.removedEarlier.map((award) => ({ award }))}
           ticked={restore}
         />
       </Group>

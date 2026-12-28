@@ -107,7 +107,7 @@ Recommend Player Export in the UI. JSON works for older raids. **Importing one f
 | Hyjal Summit and Onyxia were run back to back on 27 Dec | Group by date, whatever the instance |
 | A 3-hour gap within one Hyjal raid on 16 Dec | Never split a date because of a time gap |
 | Votes are 0 on every award | Hide votes when an award has none |
-| One player got the same item twice in one night, both as main spec | Warn in the preview. Skip the warning for Disenchant and No request |
+| One player got the same item twice in one night, both as main spec | The addon sometimes awards a session twice. Tick the later one for removal in the preview. Skip this for Disenchant and No request |
 | `date` and `time` are Prague time, rounded to the minute and up to 2 minutes off | Use the timestamp in `id` |
 | Tier tokens, patterns and quest items have no slot | Slot is optional. Label tokens "Token" |
 

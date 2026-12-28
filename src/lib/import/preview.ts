@@ -64,6 +64,13 @@ export const groupByDate = (
     .toSorted((a, b) => b.raidDate.localeCompare(a.raidDate));
 };
 
+export interface RepeatedAward {
+  award: Award;
+  first: Award;
+  /** Not stored yet, so nobody has looked at it before. */
+  isNew: boolean;
+}
+
 export interface Preview {
   changed: { award: Award; changes: Change[] }[];
   /** The ID is stored with a different item. Never overwritten. */
@@ -76,8 +83,8 @@ export interface Preview {
   /** New awards, and awards that come back after an undone import. */
   new: Award[];
   newCharacters: string[];
-  /** Same player and item more than once on one date. */
-  repeated: Award[][];
+  /** The same player already got the same item earlier on that date. */
+  repeated: RepeatedAward[];
   /** Removed by an earlier import. Stays removed unless restored. */
   removedEarlier: StoredAward[];
   unchanged: number;
@@ -85,7 +92,15 @@ export interface Preview {
   unknownResponses: { count: number; name: string }[];
 }
 
-const findRepeated = (awards: Award[], uncountedNames: string[]) => {
+/**
+ * The addon sometimes awards a whole session twice, and saves both. The second
+ * time people may not have answered again, so the first one is right.
+ */
+const findRepeated = (
+  awards: Award[],
+  added: Award[],
+  uncountedNames: string[]
+): RepeatedAward[] => {
   const uncounted = new Set(uncountedNames.map(toNameKey));
   return [
     ...Map.groupBy(
@@ -98,7 +113,15 @@ const findRepeated = (awards: Award[], uncountedNames: string[]) => {
       ({ itemId, player, sourceId }) =>
         `${getRaidDate(sourceId)} ${itemId} ${toNameKey(player)}`
     ).values(),
-  ].filter((group) => group.length > 1);
+  ].flatMap((group) => {
+    const [first, ...rest] = group.toSorted(
+      (a, b) =>
+        getAwardedAt(a.sourceId).getTime() - getAwardedAt(b.sourceId).getTime()
+    );
+    return first
+      ? rest.map((award) => ({ award, first, isNew: added.includes(award) }))
+      : [];
+  });
 };
 
 const findUnknownResponses = (awards: Award[], responseNames: string[]) => {
@@ -217,7 +240,11 @@ export const buildPreview = (
     .filter(([key]) => !knownNameKeys.has(key))
     .map(([, name]) => name)
     .toSorted((a, b) => a.localeCompare(b));
-  preview.repeated = findRepeated(included, context.uncountedNames);
+  preview.repeated = findRepeated(
+    included,
+    preview.new,
+    context.uncountedNames
+  );
   preview.unknownResponses = findUnknownResponses(
     included,
     context.responseNames

@@ -262,6 +262,32 @@ describe("import", () => {
     expect(ignored).toStrictEqual([pug.sourceId]);
   });
 
+  it("removes a double award in the import that adds it", async () => {
+    const double = [createAward(0), createAward(1)];
+    const importId = await startImport("player_export", officer);
+    await saveAwards(importId, double, officer);
+    await finishImport(
+      {
+        attendance: [],
+        ignore: [],
+        importId,
+        remove: double.slice(1).map(({ sourceId }) => sourceId),
+        restore: [],
+      },
+      officer
+    );
+
+    await expect(activeIds()).resolves.toStrictEqual([double[0]?.sourceId]);
+
+    const again = await readPreview(double, "player_export");
+
+    expect(again).toMatchObject({ new: [], repeated: [], unchanged: 1 });
+
+    await undoImport(importId, officer);
+
+    await expect(activeIds()).resolves.toStrictEqual([]);
+  });
+
   it("refuses to add to someone else's or a finished import", async () => {
     const { importId } = await runImport([createAward(0)]);
 

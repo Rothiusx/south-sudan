@@ -182,7 +182,7 @@ describe(buildPreview, () => {
     expect(result.ignore).toStrictEqual([added.sourceId]);
   });
 
-  it("warns about the same item twice, except disenchants and no request", () => {
+  it("finds the same item twice, except disenchants and no request", () => {
     expect(findTwice({})).toHaveLength(1);
     expect(findTwice({ response: "Button5", responseId: "5" })).toStrictEqual(
       []
@@ -190,6 +190,19 @@ describe(buildPreview, () => {
     expect(findTwice({ response: "Pass", responseId: "PASS" })).toStrictEqual(
       []
     );
+  });
+});
+
+describe("awarded twice", () => {
+  it("keeps the first and only removes what nobody has seen yet", () => {
+    const [first, second] = [createAward(0), createAward(1)];
+
+    expect(preview([second, first]).repeated).toStrictEqual([
+      { award: second, first, isNew: true },
+    ]);
+    expect(
+      preview([first, second], [toStored(first), toStored(second)]).repeated
+    ).toStrictEqual([{ award: second, first, isNew: false }]);
   });
 });
 
