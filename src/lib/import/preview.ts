@@ -1,4 +1,3 @@
-import { responses } from "#/config/responses";
 import { toNameKey } from "#/lib/name-key";
 
 import type { Award } from "./award";
@@ -15,6 +14,8 @@ export interface ImportContext {
   ignored: string[];
   knownNameKeys: string[];
   stored: StoredAward[];
+  /** Button names that don't count as loot, such as Disenchant. */
+  uncountedNames: string[];
 }
 
 export interface DateGroup {
@@ -77,20 +78,21 @@ export interface Preview {
   unchanged: number;
 }
 
-const disenchantNames = new Set(responses.Disenchant.map(toNameKey));
-
-/** Disenchants and awards where the winner didn't press a button. */
-const isNotForPlayer = ({ response, responseId }: Award) =>
-  disenchantNames.has(toNameKey(response)) || !/^\d+$/u.test(responseId);
-
-const findRepeated = (awards: Award[]) =>
-  [
+const findRepeated = (awards: Award[], uncountedNames: string[]) => {
+  const uncounted = new Set(uncountedNames.map(toNameKey));
+  return [
     ...Map.groupBy(
-      awards.filter((award) => !isNotForPlayer(award)),
+      awards.filter(
+        ({ response, responseId }) =>
+          !uncounted.has(toNameKey(response)) &&
+          // Otherwise the winner passed or didn't answer.
+          /^\d+$/u.test(responseId)
+      ),
       ({ itemId, player, sourceId }) =>
         `${getRaidDate(sourceId)} ${itemId} ${toNameKey(player)}`
     ).values(),
   ].filter((group) => group.length > 1);
+};
 
 const findMissing = (
   { awards, format }: ParsedExport,
@@ -193,7 +195,7 @@ export const buildPreview = (
     .filter(([key]) => !knownNameKeys.has(key))
     .map(([, name]) => name)
     .toSorted((a, b) => a.localeCompare(b));
-  preview.repeated = findRepeated(included);
+  preview.repeated = findRepeated(included, context.uncountedNames);
   preview.missing = findMissing(
     parsed,
     context.stored.filter(({ raidDate }) => options.dates.has(raidDate)),

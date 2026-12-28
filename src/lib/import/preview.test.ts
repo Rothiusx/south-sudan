@@ -19,7 +19,7 @@ const preview = (
 ) =>
   buildPreview(
     { awards, format, unreadable: 0 },
-    { ignored, knownNameKeys: [], stored },
+    { ignored, knownNameKeys: [], stored, uncountedNames: ["Button5"] },
     { dates: new Set(dates), includeSmall: false }
   );
 
@@ -27,7 +27,12 @@ const findTwice = (overrides: Partial<Award>) =>
   preview([createAward(0, overrides), createAward(1, overrides)]).repeated;
 
 describe(groupByDate, () => {
-  const context: ImportContext = { ignored: [], knownNameKeys: [], stored: [] };
+  const context: ImportContext = {
+    ignored: [],
+    knownNameKeys: [],
+    stored: [],
+    uncountedNames: ["Button5", "Disenchant"],
+  };
   const small = createAward(1, { instance: "Dungeon", instanceSize: 10 });
   const nextDay = createAward(24 * 60);
   const parsed = {

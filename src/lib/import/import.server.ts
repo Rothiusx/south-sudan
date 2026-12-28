@@ -10,10 +10,12 @@ import {
   notInArray,
   sql,
 } from "drizzle-orm";
-import type { PgColumn } from "drizzle-orm/pg-core";
 
 import { user } from "#/db/auth-schema";
+import { excluded } from "#/db/excluded";
 import { db } from "#/db/index.server";
+import type { Transaction } from "#/db/lock.server";
+import { lockWrites } from "#/db/lock.server";
 import {
   auditLog,
   awardContenders,
@@ -27,13 +29,15 @@ import {
   raids,
 } from "#/db/schema";
 import { toNameKey } from "#/lib/name-key";
+import {
+  readResponses,
+  refreshButtonLabels,
+} from "#/lib/responses/responses.server";
 
 import type { Award, Contender, ExportFormat } from "./award";
 import { getAwardedAt, getRaidDate } from "./award";
 import type { ChangedField, StoredAward } from "./changes";
 import { getChanges } from "./changes";
-
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const importCounts = {
   changed: 0,
@@ -123,24 +127,19 @@ export const readAwardsOnDates = async (dates: string[]) =>
   await readStoredAwards(db, inArray(raids.raidDate, dates));
 
 export const readKnown = async () => {
-  const [ignored, known] = await Promise.all([
+  const [{ values }, ignored, known] = await Promise.all([
+    readResponses(),
     db.select().from(ignoredAwards),
     db.select({ nameKey: characters.nameKey }).from(characters),
   ]);
   return {
     ignored: ignored.map(({ sourceId }) => sourceId),
     knownNameKeys: known.map(({ nameKey }) => nameKey),
+    uncountedNames: values
+      .filter(({ countsAsLoot }) => !countsAsLoot)
+      .flatMap(({ names }) => names),
   };
 };
-
-/** Two officers can import the same night, so changes run one at a time. */
-const lockImports = async (tx: Transaction) => {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('imports'))`);
-};
-
-/** The value from the row that couldn't be inserted. */
-const excluded = (column: PgColumn) =>
-  sql`excluded.${sql.identifier(column.name)}`;
 
 const uniqueBy = <T>(values: T[], getKey: (value: T) => string) => [
   ...new Map(values.map((value) => [getKey(value), value])).values(),
@@ -422,7 +421,7 @@ export const saveAwards = async (
   userId: string
 ) => {
   await db.transaction(async (tx) => {
-    await lockImports(tx);
+    await lockWrites(tx);
     const counts = await readPendingCounts(tx, importId, userId);
     const incoming = uniqueBy(batch, ({ sourceId }) => sourceId);
     const storedAwards = await readStoredAwards(
@@ -474,7 +473,7 @@ export const finishImport = async (
   userId: string
 ): Promise<ImportCounts> =>
   await db.transaction(async (tx) => {
-    await lockImports(tx);
+    await lockWrites(tx);
     const counts = await readPendingCounts(tx, importId, userId);
     const removed = await tx
       .update(awards)
@@ -498,6 +497,7 @@ export const finishImport = async (
         .values(ignore.map((sourceId) => ({ sourceId })))
         .onConflictDoNothing();
     }
+    await refreshButtonLabels(tx);
     const total = {
       ...counts,
       ignored: ignore.length,
@@ -517,7 +517,7 @@ export const finishImport = async (
  */
 export const undoImport = async (importId: number, userId: string) => {
   await db.transaction(async (tx) => {
-    await lockImports(tx);
+    await lockWrites(tx);
     const [undone] = await tx
       .update(imports)
       .set({ status: "undone" })
@@ -539,6 +539,7 @@ export const undoImport = async (importId: number, userId: string) => {
       .update(awards)
       .set({ deletedAt: new Date(), removedByImportId: null })
       .where(eq(awards.importId, importId));
+    await refreshButtonLabels(tx);
     await tx.insert(auditLog).values({
       action: "undo",
       actor: userId,

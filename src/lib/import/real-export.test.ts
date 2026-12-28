@@ -10,7 +10,12 @@ import { toStored } from "./test-awards";
 
 const playerExport = "player-export.txt";
 const jsonExport = "history.json";
-const context = { ignored: [], knownNameKeys: [], stored: [] };
+const context = {
+  ignored: [],
+  knownNameKeys: [],
+  stored: [],
+  uncountedNames: ["Button5", "Disenchant"],
+};
 const dates = new Set(["2026-12-16", "2026-12-27"]);
 
 // Real guild data, which isn't in the repo. Numbers are from PLAN.md, appendix A.
