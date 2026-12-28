@@ -1,12 +1,14 @@
-import { config } from 'dotenv'
-import { defineConfig } from 'drizzle-kit'
+import { config } from "dotenv";
+import { defineConfig } from "drizzle-kit";
 
-config({ path: ['.env.local', '.env'] })
-const databaseUrl = process.env.DATABASE_URL
+config({ path: [".env.local", ".env"], quiet: true });
+
+// Neon needs a direct (not pooled) connection for migrations.
+const url = process.env.DATABASE_URL_DIRECT ?? process.env.DATABASE_URL;
 
 export default defineConfig({
-  out: './drizzle',
-  schema: './src/db/schema.ts',
-  dialect: 'postgresql',
-  ...(databaseUrl ? { dbCredentials: { url: databaseUrl } } : {}),
-})
+  dialect: "postgresql",
+  out: "./drizzle",
+  schema: ["./src/db/auth-schema.ts", "./src/db/schema.ts"],
+  ...(url === undefined ? {} : { dbCredentials: { url } }),
+});

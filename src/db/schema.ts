@@ -1,81 +1,268 @@
-import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core'
+import { sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
 
-export const todos = pgTable('todos', {
-  id: serial().primaryKey(),
-  title: text().notNull(),
-  createdAt: timestamp('created_at').defaultNow(),
-})
+import { user } from "./auth-schema";
 
-import { boolean, index } from 'drizzle-orm/pg-core'
+export const visibility = pgEnum("visibility", ["members", "officers"]);
+export const attendanceStatus = pgEnum("attendance_status", [
+  "present",
+  "bench",
+]);
+export const importFormat = pgEnum("import_format", ["player_export", "json"]);
+export const importStatus = pgEnum("import_status", [
+  "pending",
+  "completed",
+  "undone",
+]);
+export const labelSource = pgEnum("label_source", ["detected", "manual"]);
 
-export const user = pgTable('user', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  email: text('email').notNull().unique(),
-  emailVerified: boolean('emailVerified').notNull().default(false),
-  image: text('image'),
-  createdAt: timestamp('createdAt').notNull().defaultNow(),
-  updatedAt: timestamp('updatedAt')
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
-})
+const id = () => integer("id").primaryKey().generatedAlwaysAsIdentity();
+const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
-export const session = pgTable(
-  'session',
+/** Last known Discord roles per user, so not every request asks Discord. */
+export const discordRoles = pgTable("discord_roles", {
+  checkedAt: timestamptz("checked_at").notNull(),
+  roleIds: text("role_ids").array().notNull(),
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+});
+
+/** One row with guild-wide settings. */
+export const settings = pgTable(
+  "settings",
   {
-    id: text('id').primaryKey(),
-    expiresAt: timestamp('expiresAt').notNull(),
-    token: text('token').notNull().unique(),
-    createdAt: timestamp('createdAt').notNull().defaultNow(),
-    updatedAt: timestamp('updatedAt')
+    contendersVisibleTo: visibility("contenders_visible_to")
       .notNull()
-      .$onUpdate(() => new Date()),
-    ipAddress: text('ipAddress'),
-    userAgent: text('userAgent'),
-    userId: text('userId')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+      .default("members"),
+    id: integer("id").primaryKey().default(1),
   },
-  (table) => [index('session_userId_idx').on(table.userId)],
-)
+  (table) => [check("settings_single_row", sql`${table.id} = 1`)]
+);
 
-export const account = pgTable(
-  'account',
-  {
-    id: text('id').primaryKey(),
-    accountId: text('accountId').notNull(),
-    providerId: text('providerId').notNull(),
-    userId: text('userId')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-    accessToken: text('accessToken'),
-    refreshToken: text('refreshToken'),
-    idToken: text('idToken'),
-    accessTokenExpiresAt: timestamp('accessTokenExpiresAt'),
-    refreshTokenExpiresAt: timestamp('refreshTokenExpiresAt'),
-    scope: text('scope'),
-    password: text('password'),
-    createdAt: timestamp('createdAt').notNull().defaultNow(),
-    updatedAt: timestamp('updatedAt')
-      .notNull()
-      .$onUpdate(() => new Date()),
-  },
-  (table) => [index('account_userId_idx').on(table.userId)],
-)
+export const players = pgTable("players", {
+  displayName: text("display_name").notNull(),
+  id: id(),
+  mainCharacterId: integer("main_character_id").references(
+    (): AnyPgColumn => characters.id,
+    { onDelete: "set null" }
+  ),
+});
 
-export const verification = pgTable(
-  'verification',
+export const characters = pgTable(
+  "characters",
   {
-    id: text('id').primaryKey(),
-    identifier: text('identifier').notNull(),
-    value: text('value').notNull(),
-    expiresAt: timestamp('expiresAt').notNull(),
-    createdAt: timestamp('createdAt').notNull().defaultNow(),
-    updatedAt: timestamp('updatedAt')
+    class: text("class"),
+    id: id(),
+    name: text("name").notNull(),
+    /** Trimmed, NFC, lower case. */
+    nameKey: text("name_key").notNull().unique(),
+    playerId: integer("player_id")
       .notNull()
-      .defaultNow()
-      .$onUpdate(() => new Date()),
+      .references(() => players.id),
   },
-  (table) => [index('verification_identifier_idx').on(table.identifier)],
-)
+  (table) => [index("characters_player_id_idx").on(table.playerId)]
+);
+
+export const instances = pgTable(
+  "instances",
+  {
+    difficultyId: integer("difficulty_id"),
+    id: id(),
+    mapId: integer("map_id"),
+    name: text("name").notNull(),
+    size: integer("size").notNull(),
+  },
+  (table) => [unique("instances_name_size_unique").on(table.name, table.size)]
+);
+
+/** A raid is a date. Everything looted that night belongs to it. */
+export const raids = pgTable("raids", {
+  id: id(),
+  /** Europe/Prague, with a 06:00 cutoff. */
+  raidDate: date("raid_date").notNull().unique(),
+});
+
+export const attendance = pgTable(
+  "attendance",
+  {
+    characterId: integer("character_id")
+      .notNull()
+      .references(() => characters.id),
+    raidId: integer("raid_id")
+      .notNull()
+      .references(() => raids.id, { onDelete: "cascade" }),
+    status: attendanceStatus("status").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.raidId, table.characterId] }),
+    index("attendance_character_id_idx").on(table.characterId),
+  ]
+);
+
+export const items = pgTable("items", {
+  equipLoc: text("equip_loc"),
+  itemId: integer("item_id").primaryKey(),
+  name: text("name").notNull(),
+  subType: text("sub_type"),
+});
+
+/** Raw values from the export. Corrections go into `award_overrides`. */
+export const awards = pgTable(
+  "awards",
+  {
+    awardedAt: timestamptz("awarded_at").notNull(),
+    characterId: integer("character_id")
+      .notNull()
+      .references(() => characters.id),
+    contendersRecorded: boolean("contenders_recorded").notNull().default(false),
+    deletedAt: timestamptz("deleted_at"),
+    id: id(),
+    instanceId: integer("instance_id")
+      .notNull()
+      .references(() => instances.id),
+    isAwardReason: boolean("is_award_reason").notNull(),
+    itemId: integer("item_id")
+      .notNull()
+      .references(() => items.itemId),
+    lootedBy: text("looted_by"),
+    note: text("note"),
+    raidId: integer("raid_id")
+      .notNull()
+      .references(() => raids.id),
+    rawResponse: text("raw_response").notNull(),
+    recordedBoss: text("recorded_boss"),
+    replaced1: text("replaced_1"),
+    replaced2: text("replaced_2"),
+    /** A button number, or a status such as PASS or WAIT. */
+    responseId: text("response_id").notNull(),
+    /** The export's `id`: "<unix seconds>-<counter>". */
+    sourceId: text("source_id").notNull().unique(),
+    /** Only in Player Export, so null means the format didn't provide it. */
+    typeCode: text("type_code"),
+    votes: integer("votes"),
+  },
+  (table) => [
+    index("awards_raid_id_idx").on(table.raidId),
+    index("awards_character_id_idx").on(table.characterId),
+    index("awards_item_id_idx").on(table.itemId),
+  ]
+);
+
+export const awardContenders = pgTable(
+  "award_contenders",
+  {
+    awardId: integer("award_id")
+      .notNull()
+      .references(() => awards.id, { onDelete: "cascade" }),
+    characterId: integer("character_id")
+      .notNull()
+      .references(() => characters.id),
+    ilvl: doublePrecision("ilvl"),
+    note: text("note"),
+    rawResponseId: text("raw_response_id").notNull(),
+    roll: integer("roll"),
+    votes: integer("votes"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.awardId, table.characterId] }),
+    index("award_contenders_character_id_idx").on(table.characterId),
+  ]
+);
+
+export const responseCategories = pgTable("response_categories", {
+  color: text("color").notNull(),
+  countsAsLoot: boolean("counts_as_loot").notNull().default(true),
+  id: id(),
+  name: text("name").notNull().unique(),
+  sortOrder: integer("sort_order").notNull(),
+  visibleTo: visibility("visible_to").notNull().default("members"),
+});
+
+export const responseNames = pgTable(
+  "response_names",
+  {
+    categoryId: integer("category_id")
+      .notNull()
+      .references(() => responseCategories.id),
+    id: id(),
+    name: text("name").notNull(),
+    nameKey: text("name_key").notNull().unique(),
+  },
+  (table) => [index("response_names_category_id_idx").on(table.categoryId)]
+);
+
+export const awardOverrides = pgTable("award_overrides", {
+  awardId: integer("award_id")
+    .primaryKey()
+    .references(() => awards.id, { onDelete: "cascade" }),
+  categoryId: integer("category_id").references(() => responseCategories.id),
+  excluded: boolean("excluded").notNull().default(false),
+  reason: text("reason"),
+  updatedBy: text("updated_by").references(() => user.id, {
+    onDelete: "set null",
+  }),
+});
+
+export const ignoredAwards = pgTable("ignored_awards", {
+  sourceId: text("source_id").primaryKey(),
+});
+
+export const buttonLabels = pgTable(
+  "button_labels",
+  {
+    label: text("label").notNull(),
+    lootedBy: text("looted_by").notNull(),
+    raidId: integer("raid_id")
+      .notNull()
+      .references(() => raids.id, { onDelete: "cascade" }),
+    responseId: text("response_id").notNull(),
+    source: labelSource("source").notNull(),
+    typeCode: text("type_code").notNull().default("default"),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.raidId, table.lootedBy, table.typeCode, table.responseId],
+    }),
+  ]
+);
+
+export const imports = pgTable("imports", {
+  counts: jsonb("counts").$type<Record<string, number>>().notNull(),
+  createdAt: timestamptz("created_at").notNull().defaultNow(),
+  createdBy: text("created_by").references(() => user.id, {
+    onDelete: "set null",
+  }),
+  format: importFormat("format").notNull(),
+  id: id(),
+  status: importStatus("status").notNull(),
+});
+
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    action: text("action").notNull(),
+    actor: text("actor").references(() => user.id, { onDelete: "set null" }),
+    after: jsonb("after"),
+    at: timestamptz("at").notNull().defaultNow(),
+    before: jsonb("before"),
+    entity: text("entity").notNull(),
+    id: id(),
+  },
+  (table) => [index("audit_log_at_idx").on(table.at)]
+);
