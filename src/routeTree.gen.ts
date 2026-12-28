@@ -21,6 +21,7 @@ import { Route as AppPlayersPlayerIdRouteImport } from './routes/_app/players/$p
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAuditRouteImport } from './routes/_app/settings/audit'
 import { Route as AppSettingsPlayersRouteImport } from './routes/_app/settings/players'
+import { Route as AppSettingsUsersRouteImport } from './routes/_app/settings/users'
 import { Route as AppSettingsVisibilityRouteImport } from './routes/_app/settings/visibility'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AppSettingsAttendanceIndexRouteImport } from './routes/_app/settings/attendance/index'
@@ -85,6 +86,11 @@ const AppSettingsPlayersRoute = AppSettingsPlayersRouteImport.update({
   path: '/players',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsUsersRoute = AppSettingsUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsVisibilityRoute = AppSettingsVisibilityRouteImport.update({
   id: '/visibility',
   path: '/visibility',
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/players/$playerId': typeof AppPlayersPlayerIdRoute
   '/settings/audit': typeof AppSettingsAuditRoute
   '/settings/players': typeof AppSettingsPlayersRoute
+  '/settings/users': typeof AppSettingsUsersRoute
   '/settings/visibility': typeof AppSettingsVisibilityRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/settings/': typeof AppSettingsIndexRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByTo {
   '/players/$playerId': typeof AppPlayersPlayerIdRoute
   '/settings/audit': typeof AppSettingsAuditRoute
   '/settings/players': typeof AppSettingsPlayersRoute
+  '/settings/users': typeof AppSettingsUsersRoute
   '/settings/visibility': typeof AppSettingsVisibilityRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/settings': typeof AppSettingsIndexRoute
@@ -154,6 +162,7 @@ export interface FileRoutesById {
   '/_app/players/$playerId': typeof AppPlayersPlayerIdRoute
   '/_app/settings/audit': typeof AppSettingsAuditRoute
   '/_app/settings/players': typeof AppSettingsPlayersRoute
+  '/_app/settings/users': typeof AppSettingsUsersRoute
   '/_app/settings/visibility': typeof AppSettingsVisibilityRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
     | '/players/$playerId'
     | '/settings/audit'
     | '/settings/players'
+    | '/settings/users'
     | '/settings/visibility'
     | '/api/auth/$'
     | '/settings/'
@@ -189,6 +199,7 @@ export interface FileRouteTypes {
     | '/players/$playerId'
     | '/settings/audit'
     | '/settings/players'
+    | '/settings/users'
     | '/settings/visibility'
     | '/api/auth/$'
     | '/settings'
@@ -207,6 +218,7 @@ export interface FileRouteTypes {
     | '/_app/players/$playerId'
     | '/_app/settings/audit'
     | '/_app/settings/players'
+    | '/_app/settings/users'
     | '/_app/settings/visibility'
     | '/api/auth/$'
     | '/_app/settings/'
@@ -307,6 +319,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsPlayersRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/users': {
+      id: '/_app/settings/users'
+      path: '/users'
+      fullPath: '/settings/users'
+      preLoaderRoute: typeof AppSettingsUsersRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/visibility': {
       id: '/_app/settings/visibility'
       path: '/visibility'
@@ -341,6 +360,7 @@ declare module '@tanstack/react-router' {
 interface AppSettingsRouteChildren {
   AppSettingsAuditRoute: typeof AppSettingsAuditRoute
   AppSettingsPlayersRoute: typeof AppSettingsPlayersRoute
+  AppSettingsUsersRoute: typeof AppSettingsUsersRoute
   AppSettingsVisibilityRoute: typeof AppSettingsVisibilityRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
   AppSettingsAttendanceRaidIdRoute: typeof AppSettingsAttendanceRaidIdRoute
@@ -350,6 +370,7 @@ interface AppSettingsRouteChildren {
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsAuditRoute: AppSettingsAuditRoute,
   AppSettingsPlayersRoute: AppSettingsPlayersRoute,
+  AppSettingsUsersRoute: AppSettingsUsersRoute,
   AppSettingsVisibilityRoute: AppSettingsVisibilityRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
   AppSettingsAttendanceRaidIdRoute: AppSettingsAttendanceRaidIdRoute,

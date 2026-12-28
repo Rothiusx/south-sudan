@@ -313,7 +313,7 @@ Never borrow a name from a different looter, because number 2 is `Mob type BIS` 
 | Notes and votes, for winners and contenders | **Never** | Yes | Yes |
 | Import, attendance edits, corrections, removing awards, alts, audit log | No | Yes | Yes |
 | **Response settings and visibility** | No | **Yes** | **Yes** |
-| Undo a whole import, delete permanently, reset settings to defaults | No | No | Yes |
+| Undo a whole import, delete permanently, reset settings to defaults, see who signed in | No | No | Yes |
 
 - **Admin** is set by Discord user ID in `DISCORD_ADMIN_USER_IDS`, not by a role. A role change on Discord can't lock the admin out, and nobody can become admin through a role.
 - Discord scopes: `identify`, `guilds.members.read`. No bot.
@@ -336,7 +336,7 @@ Env vars, validated with Zod at startup: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `
 | **Player** `/players/$id` | Counts and attendance, timeline of awards per character, replaced gear, items they wanted but didn't get |
 | **Item** `/items/$id` | Everyone who got it, and everyone who wanted it and still hasn't |
 | **Import** `/import` | Officers and admin. Paste, choose dates, preview, tick attendance, confirm |
-| **Settings** `/settings` | Officers and admin. Responses, players and alts, visibility, audit log |
+| **Settings** `/settings` | Officers and admin. Responses, players and alts, visibility, audit log. Admin only: users who signed in |
 
 - **Who else wanted it** is an accordion on each award, used the same way on every page.
   - Closed by default, with a count such as "3 others wanted this".
