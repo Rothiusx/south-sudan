@@ -25,18 +25,18 @@ A small web app for our WoW Forever guild, South Sudan. The project is called `s
 
 ## 2. Stack
 
-| Part            | Choice                                                              |
-| --------------- | ------------------------------------------------------------------- |
-| App             | TanStack Start, TanStack Query, TanStack Table, TypeScript strict   |
-| UI              | shadcn/ui, Tailwind                                                 |
-| Database        | Postgres on Neon, Drizzle, drizzle-kit migrations                   |
-| Validation      | Zod for imports, forms, server function inputs and env vars         |
-| Login           | Better Auth, Discord provider                                       |
-| Item icons      | Wowhead tooltip script. No API key                                  |
-| Tests           | Vitest                                                              |
-| Lint and format | Ultracite with Oxlint and Oxfmt, type-aware                         |
-| Package manager | Bun. Node.js stays the runtime on Vercel                            |
-| Hosting         | Vercel (Nitro plugin), functions and database in the same EU region |
+| Part | Choice |
+| --- | --- |
+| App | TanStack Start, TanStack Query, TanStack Table, TypeScript strict |
+| UI | shadcn/ui, Tailwind |
+| Database | Postgres on Neon, Drizzle, drizzle-kit migrations |
+| Validation | Zod for imports, forms, server function inputs and env vars |
+| Login | Better Auth, Discord provider |
+| Item icons | Wowhead tooltip script. No API key |
+| Tests | Vitest |
+| Lint and format | Ultracite with Oxlint and Oxfmt, type-aware |
+| Package manager | Bun. Node.js stays the runtime on Vercel |
+| Hosting | Vercel (Nitro plugin), functions and database in the same EU region |
 
 Use standard Postgres features only, so the app can move to a self-hosted Docker setup later. Multi-row imports need real transactions, so pick a Neon driver that supports interactive transactions.
 
@@ -84,47 +84,47 @@ Based on the RCLootCouncil 3.26.4 source and a real JSON export from our guild (
 
 Detect the format from the first character. Both use the same `id`, so they can be mixed.
 
-|                             | Player Export (new), starts with `^1` | JSON, starts with `[`                  |
-| --------------------------- | ------------------------------------- | -------------------------------------- |
-| Who else wanted the item    | Yes                                   | **No**                                 |
-| Instance and difficulty IDs | Yes                                   | No                                     |
-| Replaced gear               | Item link with ID                     | Name only, such as `[Timbermaw Tunic]` |
-| Armour type and slot        | No                                    | `subType`, `equipLoc` (localised text) |
-| In-game filters             | Ignored, always full history          | Applied                                |
+|  | Player Export (new), starts with `^1` | JSON, starts with `[` |
+| --- | --- | --- |
+| Who else wanted the item | Yes | **No** |
+| Instance and difficulty IDs | Yes | No |
+| Replaced gear | Item link with ID | Name only, such as `[Timbermaw Tunic]` |
+| Armour type and slot | No | `subType`, `equipLoc` (localised text) |
+| In-game filters | Ignored, always full history | Applied |
 
 Recommend Player Export in the UI. JSON works for older raids. **Importing one format must never blank out data that came from the other**, so only compare and write fields the current format provides.
 
 ### What we learned from the sample
 
-| Finding                                                                                                                                                                       | What the app does                                                               |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Two button sets, used by different master looters. Number 2 is `Mob type BIS` in one and `Offspec/Greed` in the other                                                         | Never treat a button number as having one fixed meaning (section 7)             |
-| Disenchant is a normal button, not an award reason (`isAwardReason` is false on all 108)                                                                                      | Exclude by category, not by that flag                                           |
-| 13 of 80 awards from the larger raids were disenchants                                                                                                                        | Leave them out of player totals, visible to officers only                       |
-| Four awards say only `Response`, a placeholder. The addon sometimes loses the name                                                                                            | Use the number and that date's own labels                                       |
-| Some winners had pressed Pass (`PASS`) or nothing (`WAIT`)                                                                                                                    | Category "No request", not counted, badge for officers to review                |
+| Finding | What the app does |
+| --- | --- |
+| Two button sets, used by different master looters. Number 2 is `Mob type BIS` in one and `Offspec/Greed` in the other | Never treat a button number as having one fixed meaning (section 7) |
+| Disenchant is a normal button, not an award reason (`isAwardReason` is false on all 108) | Exclude by category, not by that flag |
+| 13 of 80 awards from the larger raids were disenchants | Leave them out of player totals, visible to officers only |
+| Four awards say only `Response`, a placeholder. The addon sometimes loses the name | Use the number and that date's own labels |
+| Some winners had pressed Pass (`PASS`) or nothing (`WAIT`) | Category "No request", not counted, badge for officers to review |
 | **Boss is unreliable.** Loot is often handed out in one batch, so items land under the last boss. 11 items appear under more than one boss, and one "boss" is a player's name | Show it as "recorded boss" on details only. No boss filter, no grouping by boss |
-| Hyjal Summit and Onyxia were run back to back on 27 Dec                                                                                                                       | Group by date, whatever the instance                                            |
-| A 3-hour gap within one Hyjal raid on 16 Dec                                                                                                                                  | Never split a date because of a time gap                                        |
-| Votes are 0 on every award                                                                                                                                                    | Hide votes when an award has none                                               |
-| One player got the same item twice in one night, both as main spec                                                                                                            | Warn in the preview. Skip the warning for Disenchant and No request             |
-| `date` and `time` are Prague time, rounded to the minute and up to 2 minutes off                                                                                              | Use the timestamp in `id`                                                       |
-| Tier tokens, patterns and quest items have no slot                                                                                                                            | Slot is optional. Label tokens "Token"                                          |
+| Hyjal Summit and Onyxia were run back to back on 27 Dec | Group by date, whatever the instance |
+| A 3-hour gap within one Hyjal raid on 16 Dec | Never split a date because of a time gap |
+| Votes are 0 on every award | Hide votes when an award has none |
+| One player got the same item twice in one night, both as main spec | Warn in the preview. Skip the warning for Disenchant and No request |
+| `date` and `time` are Prague time, rounded to the minute and up to 2 minutes off | Use the timestamp in `id` |
+| Tier tokens, patterns and quest items have no slot | Slot is optional. Label tokens "Token" |
 
 ### Fields per award
 
-| Field                            | Notes                                                                                                |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `id`                             | `"<unix seconds>-<counter>"`. Unique key **and** the reliable timestamp                              |
-| `player`, `class`                | "Firstname Surname", no realm. Class like `WARRIOR`                                                  |
-| `itemID`, `itemName`             | JSON only. In Player Export, read them from `lootWon`: `Hitem:(\d+)` and `\|h[...]\|h`               |
-| `response`, `responseID`         | Text and number at the time. The number can also be `PASS` or `WAIT`                                 |
-| `isAwardReason`                  | String `"false"` in JSON, boolean in Player Export. Award reasons use separate numbering             |
-| `typeCode`                       | Player Export only. Which button set for the item type. Missing means `default`                      |
-| `instance`                       | "name-difficulty", such as `Hyjal Summit-20 Player`                                                  |
-| `mapID`, `difficultyID`          | Player Export only                                                                                   |
+| Field | Notes |
+| --- | --- |
+| `id` | `"<unix seconds>-<counter>"`. Unique key **and** the reliable timestamp |
+| `player`, `class` | "Firstname Surname", no realm. Class like `WARRIOR` |
+| `itemID`, `itemName` | JSON only. In Player Export, read them from `lootWon`: `Hitem:(\d+)` and `\|h[...]\|h` |
+| `response`, `responseID` | Text and number at the time. The number can also be `PASS` or `WAIT` |
+| `isAwardReason` | String `"false"` in JSON, boolean in Player Export. Award reasons use separate numbering |
+| `typeCode` | Player Export only. Which button set for the item type. Missing means `default` |
+| `instance` | "name-difficulty", such as `Hyjal Summit-20 Player` |
+| `mapID`, `difficultyID` | Player Export only |
 | `boss`, `votes`, `note`, `owner` | `owner` is who looted the item, in the sample always the master looter. An empty note can be `false` |
-| `sessionResponses`               | Player Export only, optional: `Map<playerName, {ilvl, roll, class, response, votes, note}>`          |
+| `sessionResponses` | Player Export only, optional: `Map<playerName, {ilvl, roll, class, response, votes, note}>` |
 
 About `sessionResponses`:
 
@@ -175,24 +175,24 @@ If an existing `id` arrives with a different item, treat it as a conflict and sh
 
 ## 5. Data model
 
-| Table                 | Main columns                                                                                                                                                                                                                           |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Better Auth tables    | Generated by its CLI                                                                                                                                                                                                                   |
-| `players`             | id, display_name, main_character_id                                                                                                                                                                                                    |
-| `characters`          | id, player_id, name, name_key (unique), class                                                                                                                                                                                          |
-| `instances`           | id, name, size, map_id, difficulty_id, unique on (name, size)                                                                                                                                                                          |
-| `raids`               | id, raid_date (unique)                                                                                                                                                                                                                 |
-| `attendance`          | raid_id, character_id, status (present / bench), unique on (raid_id, character_id)                                                                                                                                                     |
-| `items`               | item_id (primary key), name, sub_type, equip_loc                                                                                                                                                                                       |
-| `awards`              | id, source_id (unique), raid_id, instance_id, character_id, item_id, recorded_boss, awarded_at, raw_response, response_id, is_award_reason, type_code, looted_by, votes, note, contenders_recorded, replaced_1, replaced_2, deleted_at |
-| `award_contenders`    | award_id, character_id, raw_response_id, ilvl, roll, votes, note, unique on (award_id, character_id)                                                                                                                                   |
-| `award_overrides`     | award_id (unique), category_id, excluded, reason, updated_by                                                                                                                                                                           |
-| `ignored_awards`      | source_id                                                                                                                                                                                                                              |
-| `response_categories` | id, name, color, sort_order, counts_as_loot, visible_to (members / officers)                                                                                                                                                           |
-| `response_names`      | id, category_id, name, name_key (unique)                                                                                                                                                                                               |
-| `button_labels`       | raid_id, looted_by, type_code, response_id, label, source (detected / manual)                                                                                                                                                          |
-| `imports`             | id, created_by, created_at, format, counts, status                                                                                                                                                                                     |
-| `audit_log`           | actor, action, entity, before, after, at                                                                                                                                                                                               |
+| Table | Main columns |
+| --- | --- |
+| Better Auth tables | Generated by its CLI |
+| `players` | id, display_name, main_character_id |
+| `characters` | id, player_id, name, name_key (unique), class |
+| `instances` | id, name, size, map_id, difficulty_id, unique on (name, size) |
+| `raids` | id, raid_date (unique) |
+| `attendance` | raid_id, character_id, status (present / bench), unique on (raid_id, character_id) |
+| `items` | item_id (primary key), name, sub_type, equip_loc |
+| `awards` | id, source_id (unique), raid_id, instance_id, character_id, item_id, recorded_boss, awarded_at, raw_response, response_id, is_award_reason, type_code, looted_by, votes, note, contenders_recorded, replaced_1, replaced_2, deleted_at |
+| `award_contenders` | award_id, character_id, raw_response_id, ilvl, roll, votes, note, unique on (award_id, character_id) |
+| `award_overrides` | award_id (unique), category_id, excluded, reason, updated_by |
+| `ignored_awards` | source_id |
+| `response_categories` | id, name, color, sort_order, counts_as_loot, visible_to (members / officers) |
+| `response_names` | id, category_id, name, name_key (unique) |
+| `button_labels` | raid_id, looted_by, type_code, response_id, label, source (detected / manual) |
+| `imports` | id, created_by, created_at, format, counts, status |
+| `audit_log` | actor, action, entity, before, after, at |
 
 Rules:
 
@@ -242,18 +242,18 @@ The app has its own fixed set of values. Each one lists the RCLootCouncil button
 // App value -> names accepted from RCLootCouncil.
 // Case and extra spaces are ignored, so "SUPER BIS" matches "Super BiS".
 export const responses = {
-  BiS: ['BiS', 'Super BiS', 'Mainspec/Need'],
-  'Mob Type BiS': ['Mob Type BiS'],
-  Upgrade: ['Upgrade', 'Minor Upgrade'],
-  OS: ['OS', 'Offspec', 'Offspec/Greed', 'Button4'],
-  Disenchant: ['Disenchant', 'DE', 'Button5'],
-} as const
+  BiS: ["BiS", "Super BiS", "Mainspec/Need"],
+  "Mob Type BiS": ["Mob Type BiS"],
+  Upgrade: ["Upgrade", "Minor Upgrade"],
+  OS: ["OS", "Offspec", "Offspec/Greed", "Button4"],
+  Disenchant: ["Disenchant", "DE", "Button5"],
+} as const;
 
 // Only for values that differ from the default:
 // counts as loot, visible to members.
 export const responseOptions = {
-  Disenchant: { countsAsLoot: false, visibleTo: 'officers' },
-}
+  Disenchant: { countsAsLoot: false, visibleTo: "officers" },
+};
 ```
 
 This file only fills an empty database. After that, **admins and officers edit everything in the app** under **Settings → Responses**, and no deploy is needed. Later changes to the file must not overwrite what was set in the app.
@@ -298,16 +298,16 @@ Never borrow a name from a different looter, because number 2 is `Mob type BIS` 
 
 ## 8. Access
 
-|                                                                     | Member       | Officer              | Admin                |
-| ------------------------------------------------------------------- | ------------ | -------------------- | -------------------- |
-| Loot, reasons, player and item pages                                | Yes          | Yes                  | Yes                  |
-| Disenchant and No request awards                                    | No (setting) | Yes, behind a switch | Yes, behind a switch |
-| Who else wanted it: name, category, item level, roll                | Yes          | Yes                  | Yes                  |
-| Attendance                                                          | Yes          | Yes                  | Yes                  |
-| Notes and votes, for winners and contenders                         | **Never**    | Yes                  | Yes                  |
-| Import, attendance edits, corrections, alts, audit log              | No           | Yes                  | Yes                  |
-| **Response settings and visibility**                                | No           | **Yes**              | **Yes**              |
-| Undo a whole import, delete permanently, reset settings to defaults | No           | No                   | Yes                  |
+|  | Member | Officer | Admin |
+| --- | --- | --- | --- |
+| Loot, reasons, player and item pages | Yes | Yes | Yes |
+| Disenchant and No request awards | No (setting) | Yes, behind a switch | Yes, behind a switch |
+| Who else wanted it: name, category, item level, roll | Yes | Yes | Yes |
+| Attendance | Yes | Yes | Yes |
+| Notes and votes, for winners and contenders | **Never** | Yes | Yes |
+| Import, attendance edits, corrections, alts, audit log | No | Yes | Yes |
+| **Response settings and visibility** | No | **Yes** | **Yes** |
+| Undo a whole import, delete permanently, reset settings to defaults | No | No | Yes |
 
 - **Admin** is set by Discord user ID in `DISCORD_ADMIN_USER_IDS`, not by a role. A role change on Discord can't lock the admin out, and nobody can become admin through a role.
 - Discord scopes: `identify`, `guilds.members.read`. No bot.
@@ -323,14 +323,14 @@ Env vars, validated with Zod at startup: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `
 
 ## 9. Pages
 
-| Page                      | Content                                                                                                                                                                                                      |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Overview** `/`          | One row per player: BiS, Mob Type BiS, Upgrade, OS, raids attended, BiS + Upgrade per raid, date of last BiS or Upgrade. Expands to characters                                                               |
-| **Loot** `/loot`          | All awards, newest first, with a heading per date. An officer or member can copy a date's list for Discord. Filters: player, class, item, item type, instance, category, date range. Filters live in the URL |
-| **Player** `/players/$id` | Counts and attendance, timeline of awards per character, replaced gear, items they wanted but didn't get                                                                                                     |
-| **Item** `/items/$id`     | Everyone who got it, and everyone who wanted it and still hasn't                                                                                                                                             |
-| **Import** `/import`      | Officers and admin. Paste, choose dates, preview, tick attendance, confirm                                                                                                                                   |
-| **Settings** `/settings`  | Officers and admin. Responses, players and alts, visibility, audit log                                                                                                                                       |
+| Page | Content |
+| --- | --- |
+| **Overview** `/` | One row per player: BiS, Mob Type BiS, Upgrade, OS, raids attended, BiS + Upgrade per raid, date of last BiS or Upgrade. Expands to characters |
+| **Loot** `/loot` | All awards, newest first, with a heading per date. An officer or member can copy a date's list for Discord. Filters: player, class, item, item type, instance, category, date range. Filters live in the URL |
+| **Player** `/players/$id` | Counts and attendance, timeline of awards per character, replaced gear, items they wanted but didn't get |
+| **Item** `/items/$id` | Everyone who got it, and everyone who wanted it and still hasn't |
+| **Import** `/import` | Officers and admin. Paste, choose dates, preview, tick attendance, confirm |
+| **Settings** `/settings` | Officers and admin. Responses, players and alts, visibility, audit log |
 
 - **Who else wanted it** is an accordion on each award, used the same way on every page.
   - Closed by default, with a count such as "3 others wanted this".
@@ -353,15 +353,13 @@ Use Wowhead's tooltip script. No Blizzard API is needed.
 
 ## 10. Phases
 
-**Phase 1: Foundation.** Project setup, Ultracite, Drizzle schema and migrations, env validation, Discord login, role checks, deploy.
-Done when:
+**Phase 1: Foundation.** Project setup, Ultracite, Drizzle schema and migrations, env validation, Discord login, role checks, deploy. Done when:
 
 - [ ] `bun run check` passes locally and in CI
 - [ ] Admin, officer, member and outsider test accounts each see the right thing on the deployed site
 - [ ] Calling an officer-only server function as a member is refused
 
-**Phase 2: Import.** Both formats, grouping by date, preview, saving, re-import.
-Done when:
+**Phase 2: Import.** Both formats, grouping by date, preview, saving, re-import. Done when:
 
 - [ ] The JSON sample matches the numbers in appendix A
 - [ ] The Player Export fixture in appendix B decodes to the expected values, with double and single pipes
@@ -371,8 +369,7 @@ Done when:
 - [ ] A re-award is detected, and a partial export doesn't remove anything by default
 - [ ] A **real Player Export** from our guild imports correctly
 
-**Phase 3: Responses.** Config file, settings page, name and number matching, unknown names, Disenchant visibility.
-Done when:
+**Phase 3: Responses.** Config file, settings page, name and number matching, unknown names, Disenchant visibility. Done when:
 
 - [ ] The sample gives the totals in appendix A, with no unknown names
 - [ ] An officer and an admin can both edit values and names in the app, and a member is refused by the server
@@ -382,16 +379,14 @@ Done when:
 - [ ] The four `Response` awards resolve to 2 × BiS, 1 × Mob Type BiS, 1 × Upgrade (two are from 10-mans, so include those in the test)
 - [ ] A member can't get disenchants from the server until the setting changes
 
-**Phase 4: Alts and attendance.**
-Done when:
+**Phase 4: Alts and attendance.** Done when:
 
 - [ ] Linking an alt combines the player row and keeps separate character counts, and unlinking restores it
 - [ ] A main and an alt on one date count as one raid attended
 - [ ] Two officers importing the same night end up with one date
 - [ ] Re-importing keeps saved checklists as they were
 
-**Phase 5: Views.** Overview, loot table, player and item pages, contenders, corrections, icons.
-Done when:
+**Phase 5: Views.** Overview, loot table, player and item pages, contenders, corrections, icons. Done when:
 
 - [ ] Totals match a hand count of one real date
 - [ ] The accordion shows the right one of its three states, and works on a phone
@@ -413,27 +408,27 @@ Done when:
 
 The plan uses the default until someone changes it.
 
-| Question                                                                | Default                                                   |
-| ----------------------------------------------------------------------- | --------------------------------------------------------- |
-| Is `Mainspec/Need` the same as BiS?                                     | Yes. It was button 1 on 27 Dec, and notes on it say "bis" |
-| Which characters belong to the same player?                             | Officers link them in the app                             |
-| Which Discord user ID is admin, and which roles are officer and member? | Needed for phase 1                                        |
+| Question | Default |
+| --- | --- |
+| Is `Mainspec/Need` the same as BiS? | Yes. It was button 1 on 27 Dec, and notes on it say "bis" |
+| Which characters belong to the same player? | Officers link them in the app |
+| Which Discord user ID is admin, and which roles are officer and member? | Needed for phase 1 |
 
 ## Appendix A: real JSON sample
 
 Save the guild's JSON export as `fixtures/history.json`. It contains real character names and private notes, so **replace names and notes before committing it to a public repo**.
 
-| Check                                          | Expected                                                             |
-| ---------------------------------------------- | -------------------------------------------------------------------- |
-| All awards / characters                        | 108 / 26                                                             |
-| Skipped as 10-man (The Barrow Deeps)           | 28                                                                   |
-| Imported awards / characters / different items | 80 / 26 / 62                                                         |
-| Dates                                          | 2: 16 Dec with 32 awards, 27 Dec with 48 (39 Hyjal Summit, 9 Onyxia) |
-| BiS / Mob Type BiS / Upgrade / OS              | 35 / 5 / 13 / 12                                                     |
-| Disenchant / No request                        | 13 / 2                                                               |
-| Unknown names                                  | 0                                                                    |
-| Visible to members                             | 65                                                                   |
-| Contenders                                     | Not recorded on any award                                            |
+| Check | Expected |
+| --- | --- |
+| All awards / characters | 108 / 26 |
+| Skipped as 10-man (The Barrow Deeps) | 28 |
+| Imported awards / characters / different items | 80 / 26 / 62 |
+| Dates | 2: 16 Dec with 32 awards, 27 Dec with 48 (39 Hyjal Summit, 9 Onyxia) |
+| BiS / Mob Type BiS / Upgrade / OS | 35 / 5 / 13 / 12 |
+| Disenchant / No request | 13 / 2 |
+| Unknown names | 0 |
+| Visible to members | 65 |
+| Contenders | Not recorded on any award |
 
 Awards after midnight on 28 Dec belong to 27 Dec.
 
@@ -447,11 +442,11 @@ Made with the addon's own serializer using invented players and items. Store it 
 
 Expected result:
 
-| source_id      | Winner                 | Item                          | Response                     | Contenders                                                                                     |
-| -------------- | ---------------------- | ----------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------- |
-| `1797453730-0` | Aldren Voss (WARRIOR)  | 900001 Emberforged Greatblade | `BIS`, button 1              | Mira Kestrel (button 2, ilvl 63, roll 41, 1 vote), Tomáš Dvořák (button 1, ilvl 60.5, roll 12) |
-| `1797981295-4` | Mira Kestrel (PALADIN) | 900002 Lightwoven Hood        | `Upgrade`, button 2          | Not recorded                                                                                   |
-| `1797981601-5` | Mira Kestrel (PALADIN) | 900003 Cracked Totem          | `Disenchant`, award reason 1 | Not recorded                                                                                   |
+| source_id | Winner | Item | Response | Contenders |
+| --- | --- | --- | --- | --- |
+| `1797453730-0` | Aldren Voss (WARRIOR) | 900001 Emberforged Greatblade | `BIS`, button 1 | Mira Kestrel (button 2, ilvl 63, roll 41, 1 vote), Tomáš Dvořák (button 1, ilvl 60.5, roll 12) |
+| `1797981295-4` | Mira Kestrel (PALADIN) | 900002 Lightwoven Hood | `Upgrade`, button 2 | Not recorded |
+| `1797981601-5` | Mira Kestrel (PALADIN) | 900003 Cracked Totem | `Disenchant`, award reason 1 | Not recorded |
 
 - The first award's note decodes to exactly `last "slot", 100% | pls ^~`.
 - The first award is at 2026-12-16 21:42:10 Europe/Prague.
