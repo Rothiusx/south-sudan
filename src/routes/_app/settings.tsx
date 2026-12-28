@@ -1,60 +1,42 @@
-import { useMutation } from "@tanstack/react-query";
-import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  redirect,
+} from "@tanstack/react-router";
 
 import { hasRole } from "#/lib/access";
-import { getSettings, updateSettings } from "#/lib/settings.functions";
 
-const visibilityOptions = [
-  { label: "Members", value: "members" },
-  { label: "Officers only", value: "officers" },
-] as const;
+const activeLinkProps = { className: "text-foreground border-foreground" };
+const linkClass = "border-b-2 border-transparent pb-2";
+const activeOptions = { exact: true };
 
-const SettingsPage = () => {
-  const settings = Route.useLoaderData();
-  const { access } = Route.useRouteContext();
-  const router = useRouter();
-  const save = useMutation({
-    mutationFn: async (
-      contendersVisibleTo: (typeof visibilityOptions)[number]["value"]
-    ) => {
-      await updateSettings({ data: { contendersVisibleTo } });
-      await router.invalidate({ sync: true });
-    },
-  });
-
-  return (
-    <>
-      <h1 className="text-xl font-semibold">Settings</h1>
-      <fieldset
-        className="mt-4 flex flex-col gap-2"
-        disabled={save.isPending || access.readOnly}
+const SettingsLayout = () => (
+  <>
+    <h1 className="text-xl font-semibold">Settings</h1>
+    <nav
+      aria-label="Settings"
+      className="text-muted-foreground mt-3 mb-6 flex gap-4 border-b text-sm"
+    >
+      <Link
+        activeOptions={activeOptions}
+        activeProps={activeLinkProps}
+        className={linkClass}
+        to="/settings"
       >
-        <legend className="mb-2 font-medium">
-          Who can see who else wanted an item
-        </legend>
-        {visibilityOptions.map(({ label, value }) => (
-          <label className="flex items-center gap-2" key={value}>
-            <input
-              checked={settings.contendersVisibleTo === value}
-              name="contenders-visible-to"
-              onChange={() => {
-                save.mutate(value);
-              }}
-              type="radio"
-              value={value}
-            />
-            {label}
-          </label>
-        ))}
-      </fieldset>
-      {save.isError ? (
-        <p className="text-destructive-foreground mt-2 text-sm" role="alert">
-          Not saved. {save.error.message}
-        </p>
-      ) : null}
-    </>
-  );
-};
+        Responses
+      </Link>
+      <Link
+        activeProps={activeLinkProps}
+        className={linkClass}
+        to="/settings/visibility"
+      >
+        Visibility
+      </Link>
+    </nav>
+    <Outlet />
+  </>
+);
 
 export const Route = createFileRoute("/_app/settings")({
   beforeLoad: ({ context }) => {
@@ -62,6 +44,5 @@ export const Route = createFileRoute("/_app/settings")({
       redirect({ throw: true, to: "/" });
     }
   },
-  component: SettingsPage,
-  loader: async () => await getSettings(),
+  component: SettingsLayout,
 });
