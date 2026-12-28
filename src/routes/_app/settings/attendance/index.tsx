@@ -14,10 +14,10 @@ const AttendancePage = () => {
       {dates.length === 0 ? (
         <p className="mt-4">No loot imported yet.</p>
       ) : null}
-      <ul className="mt-3 divide-y text-sm">
+      <ul className="panel divide-border/60 mt-3 divide-y text-sm empty:hidden">
         {dates.map(({ bench, present, raidDate, total }) => (
           <li
-            className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"
+            className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3"
             key={raidDate}
           >
             <Link

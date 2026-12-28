@@ -119,7 +119,7 @@ export const ResponseCard = ({
   const others = edited.values.filter(({ key }) => key !== value.key);
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border p-4">
+    <li className="panel flex flex-col gap-3 p-4">
       <div className="flex items-center gap-2">
         <input
           aria-label={`Colour of ${value.name}`}

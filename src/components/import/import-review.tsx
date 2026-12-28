@@ -39,7 +39,7 @@ const Group = ({
   title: string;
 }) =>
   count === 0 ? null : (
-    <details className="rounded-md border p-3" open={open}>
+    <details className="panel p-4" open={open}>
       <summary className="cursor-pointer font-medium">
         {title} ({count})
       </summary>
@@ -59,8 +59,10 @@ const DatePicker = ({
   groups: DateGroup[];
   onToggle: (raidDate: string) => void;
 }) => (
-  <fieldset className="flex flex-col gap-2">
-    <legend className="mb-2 font-medium">Dates to import</legend>
+  <fieldset className="panel flex flex-col gap-2 p-4">
+    <legend className="float-left mb-2 w-full font-medium">
+      Dates to import
+    </legend>
     {groups.map(({ count, ignored, instances, raidDate }) => (
       <label className="flex items-start gap-2" key={raidDate}>
         <input
@@ -250,7 +252,7 @@ export const ImportReview = ({
   });
 
   return (
-    <div className="mt-4 flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <DatePicker
         dates={dates}
         groups={groups}
@@ -269,7 +271,7 @@ export const ImportReview = ({
         Include raids smaller than 20 players ({countSmall(parsed)} awards)
       </label>
 
-      <h2 className="text-lg font-semibold">
+      <h2 className="mt-2 text-2xl">
         {preview.new.length} new, {preview.changed.length} changed,{" "}
         {preview.unchanged} unchanged
       </h2>

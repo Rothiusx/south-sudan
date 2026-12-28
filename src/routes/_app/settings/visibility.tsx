@@ -24,10 +24,10 @@ const VisibilityPage = () => {
   return (
     <>
       <fieldset
-        className="mt-4 flex flex-col gap-2"
+        className="panel flex flex-col gap-2 p-4"
         disabled={save.isPending || access.readOnly}
       >
-        <legend className="mb-2 font-medium">
+        <legend className="float-left mb-2 w-full font-medium">
           Who can see who else wanted an item
         </legend>
         {visibilityOptions.map(({ label, value }) => (

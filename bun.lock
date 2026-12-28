@@ -6,6 +6,7 @@
       "name": "south-sudan",
       "dependencies": {
         "@better-auth/drizzle-adapter": "^1.7.18",
+        "@fontsource-variable/commissioner": "^6.0.1",
         "@tailwindcss/vite": "^4.1.18",
         "@tanstack/react-devtools": "0.10.17",
         "@tanstack/react-query": "5.109.0",
@@ -183,6 +184,8 @@
     "@floating-ui/react-dom": ["@floating-ui/react-dom@2.1.10", "", { "dependencies": { "@floating-ui/dom": "^1.8.1" }, "peerDependencies": { "react": ">=16.8.0", "react-dom": ">=16.8.0" } }, "sha512-rbjyfi7cBNlrZQ1lV1v1WDz3U8C9licdR8uN0f2c3k3Oe7ows+ZEX8wXeMAeJDPaum007laTEP2P3KesMNOd3Q=="],
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.13", "", {}, "sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg=="],
+
+    "@fontsource-variable/commissioner": ["@fontsource-variable/commissioner@6.0.1", "", {}, "sha512-LYe7UY1g1UJ/oi25oN+fHmvcLeM/18v8rqrYVHDxOXDz0q0oey0WXW5F2WU+wGWNxFse4/y+yUIx3fXtb6OrTw=="],
 
     "@internationalized/number": ["@internationalized/number@3.6.10", "", { "dependencies": { "@swc/helpers": "^0.5.0" } }, "sha512-3O/Lxb+GVotSWoHnDdAAMk1EZGvONa7hAKr+YCCMsSjpfbCg0Z7Yx1QrQueTCfJR+unaIBQ+yJqrN53WNPwyfA=="],
 

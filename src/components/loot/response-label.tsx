@@ -8,8 +8,8 @@ export const ResponseLabel = ({ response, status, value }: Response) => (
     {value ? (
       <span
         aria-hidden
-        className="size-2 shrink-0 rounded-full"
-        style={{ backgroundColor: value.color }}
+        className="size-2 shrink-0 rounded-full shadow-[0_0_6px_currentColor]"
+        style={{ backgroundColor: value.color, color: value.color }}
       />
     ) : null}
     {response}

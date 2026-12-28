@@ -43,13 +43,13 @@ const ChecklistPage = () => {
       >
         All dates
       </Link>
-      <h2 className="mt-2 text-lg font-semibold">{formatRaidDate(raidDate)}</h2>
+      <h2 className="mt-2 text-2xl">{formatRaidDate(raidDate)}</h2>
       <p className="mb-3 text-sm">
         {isRecorded ? "Saved" : "Not recorded yet"}. Ticked:{" "}
         {describeAttendance(entries)}.
       </p>
       <fieldset
-        className="min-w-0"
+        className="panel min-w-0 p-4"
         disabled={access.readOnly || save.isPending}
       >
         <ChecklistEditor

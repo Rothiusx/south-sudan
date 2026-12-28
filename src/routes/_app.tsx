@@ -5,63 +5,64 @@ import {
   redirect,
 } from "@tanstack/react-router";
 
+import { GuildTabard } from "#/components/guild-tabard";
+import { PageHeader } from "#/components/page-header";
 import { SignOutButton } from "#/components/sign-out-button";
 import { Badge } from "#/components/ui/badge";
 import { hasRole } from "#/lib/access";
 import { accessQuery } from "#/lib/access-query";
 
-const activeLinkProps = { className: "text-foreground" };
+const linkClass =
+  "border-y-2 border-transparent py-1 text-foreground/80 transition-colors hover:text-foreground data-[status=active]:border-b-gold data-[status=active]:text-gold";
 
 const NotFound = () => (
-  <>
-    <h1 className="text-xl font-semibold">Not found</h1>
-    <p className="text-muted-foreground mt-2">
-      This page doesn’t exist, or you can’t see it.
-    </p>
-  </>
+  <PageHeader title="Not found">
+    <p>This page doesn’t exist, or you can’t see it.</p>
+  </PageHeader>
 );
 
 const AppLayout = () => {
   const { access } = Route.useRouteContext();
   return (
-    <>
-      <header className="border-b">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <span className="font-semibold">South Sudan</span>
-          <nav className="text-muted-foreground flex gap-4 text-sm">
-            <Link activeProps={activeLinkProps} to="/">
+    <div className="relative isolate min-h-svh overflow-x-clip pb-16">
+      <header className="mx-auto max-w-6xl px-4">
+        <div className="relative flex flex-wrap items-center gap-x-7 gap-y-1 py-3 pl-16 sm:pl-24">
+          <GuildTabard className="absolute top-0 left-0 w-12 drop-shadow-[0_6px_10px_rgb(0_0_0/0.55)] sm:w-18" />
+          <span className="font-display text-lg text-white">South Sudan</span>
+          <nav className="order-last flex w-full gap-5 text-sm font-medium sm:order-none sm:w-auto">
+            <Link className={linkClass} to="/">
               Overview
             </Link>
-            <Link activeProps={activeLinkProps} to="/loot">
+            <Link className={linkClass} to="/loot">
               Loot
             </Link>
             {hasRole(access.role, "officer") ? (
               <>
-                <Link activeProps={activeLinkProps} to="/import">
+                <Link className={linkClass} to="/import">
                   Import
                 </Link>
-                <Link activeProps={activeLinkProps} to="/settings">
+                <Link className={linkClass} to="/settings">
                   Settings
                 </Link>
               </>
             ) : null}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
-            <span>{access.user.name}</span>
+            <span className="hidden sm:inline">{access.user.name}</span>
             <Badge variant="secondary">{access.role}</Badge>
             <SignOutButton />
           </div>
         </div>
       </header>
       {access.readOnly ? (
-        <p className="bg-muted border-b px-4 py-2 text-center text-sm">
+        <p className="bg-primary text-primary-foreground px-4 py-2 text-center text-sm">
           Discord can’t be reached, so changes are blocked for now.
         </p>
       ) : null}
-      <main className="mx-auto max-w-6xl p-4">
+      <main className="mx-auto max-w-6xl px-4">
         <Outlet />
       </main>
-    </>
+    </div>
   );
 };
 

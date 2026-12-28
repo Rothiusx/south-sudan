@@ -8,7 +8,7 @@ export const NativeSelect = ({
 }: ComponentProps<"select">) => (
   <select
     className={cn(
-      "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 min-w-0 rounded-md border px-2 text-sm outline-none focus-visible:ring-[3px] disabled:opacity-50",
+      "border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 min-w-0 rounded-md border bg-[#070c22] px-2 text-sm outline-none focus-visible:ring-[3px] disabled:opacity-50",
       className
     )}
     {...props}

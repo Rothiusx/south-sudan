@@ -105,7 +105,7 @@ export const AwardDetailsPanel = ({ award }: { award: LootAward }) => {
   });
 
   return (
-    <div className="mt-1 mb-2 flex flex-col gap-3 border-l-2 pl-3 text-sm">
+    <div className="border-gold/50 mt-3 mb-1 flex flex-col gap-3 border-l-2 pl-3 text-sm sm:ml-5 sm:pl-7">
       {details.isPending ? <p>Loading…</p> : null}
       {details.isError ? (
         <p className="text-destructive-foreground" role="alert">

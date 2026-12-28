@@ -53,7 +53,7 @@ const UnknownNames = ({
   names: ResponseUsage["names"];
   onEdit: (edited: EditedResponses) => void;
 }) => (
-  <section className="mb-6 rounded-lg border p-4">
+  <section className="panel mb-6 p-4">
     <h2 className="font-medium">Unknown names</h2>
     <p className="text-muted-foreground mt-1 text-sm">
       These were found in imports, but don’t belong to a value yet.
@@ -99,7 +99,7 @@ const ResetToDefaults = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   return isOpen ? (
-    <section className="mt-6 flex flex-col gap-3 rounded-lg border p-4">
+    <section className="panel mt-6 flex flex-col gap-3 p-4">
       <h2 className="font-medium">Reset all values to the defaults?</h2>
       <EffectList effects={effects} />
       <div className="flex gap-2">
@@ -225,7 +225,7 @@ export const ResponseEditor = ({
       {isChanged || isOutdated ? (
         <section
           aria-label="Unsaved changes"
-          className="bg-background sticky bottom-0 z-10 mt-6 flex flex-wrap items-end justify-between gap-3 rounded-lg border p-4 shadow-lg"
+          className="border-gold/60 bg-card sticky bottom-2 z-10 mt-6 flex flex-wrap items-end justify-between gap-3 rounded-lg border p-4 shadow-[0_-8px_24px_rgb(5_9_28/0.7)]"
         >
           <div aria-live="polite" className="max-h-40 overflow-y-auto">
             {isOutdated ? (

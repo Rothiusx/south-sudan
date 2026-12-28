@@ -74,7 +74,7 @@ export const LootFilters = ({
   );
 
   return (
-    <div className="mt-4 grid grid-cols-2 items-end gap-3 text-sm sm:grid-cols-4">
+    <div className="panel grid grid-cols-2 items-end gap-3 p-4 text-sm backdrop-blur-sm sm:grid-cols-4">
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-item`}>Item</label>
         <Input

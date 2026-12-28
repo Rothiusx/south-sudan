@@ -1,8 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { cn } from "cn";
 
+import { ClassIcon } from "#/components/class-icon";
 import { AwardList } from "#/components/loot/award-list";
 import { MissedList } from "#/components/loot/missed-list";
 import { ResponseCounts } from "#/components/loot/response-counts";
+import { PageHeader } from "#/components/page-header";
 import { getPlayer } from "#/lib/loot/loot.functions";
 import { orNotFound } from "#/lib/or-not-found";
 import { getClassColor } from "#/lib/player-class";
@@ -15,21 +18,51 @@ const statusNames = {
   present: "Present",
 };
 
+const statusColors = {
+  absent: "bg-transparent",
+  bench: "bg-gold/50",
+  "not-recorded": "border-dashed bg-transparent",
+  present: "bg-gold",
+};
+
 const PlayerPage = () => {
   const player = Route.useLoaderData();
+  // The main comes first, and the player has its name.
+  const playerClass = player.characters[0]?.playerClass ?? null;
   const attended = player.raids.filter(
     ({ status }) => status === "present" || status === "bench"
   );
   return (
     <>
-      <h1 className="text-xl font-semibold">{player.name}</h1>
-      <details className="mt-2 text-sm">
-        <summary className="w-fit cursor-pointer py-1">
+      <PageHeader
+        title={
+          <span
+            className="flex items-center gap-3"
+            style={{ color: getClassColor(playerClass) }}
+          >
+            <ClassIcon className="size-10" playerClass={playerClass} />
+            {player.name}
+          </span>
+        }
+      />
+      <details className="panel px-4 py-3 text-sm">
+        <summary className="cursor-pointer">
           {player.raids.every(({ status }) => status === "not-recorded")
             ? "Attendance not recorded"
             : `Raids attended: ${attended.length}`}
+          <span aria-hidden className="ml-3 inline-flex flex-wrap gap-1">
+            {player.raids.toReversed().map(({ raidDate, status }) => (
+              <span
+                className={cn(
+                  "border-gold/60 size-3 rounded-[2px] border",
+                  statusColors[status]
+                )}
+                key={raidDate}
+              />
+            ))}
+          </span>
         </summary>
-        <ul className="mt-1 flex flex-col gap-1 border-l-2 pl-3">
+        <ul className="mt-2 flex flex-col gap-1 border-l-2 pl-3">
           {player.raids.map(({ raidDate, status }) => (
             <li key={raidDate}>
               {formatRaidDate(raidDate)}{" "}
@@ -40,24 +73,34 @@ const PlayerPage = () => {
           ))}
         </ul>
       </details>
-      {player.characters.map(({ awards, id, missed, name, playerClass }) => (
-        <section className="mt-6" key={id}>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b pb-2">
-            <h2
-              className="font-semibold"
-              style={{ color: getClassColor(playerClass) }}
-            >
-              {name}
-            </h2>
+      {player.characters.map(({ awards, id, missed, name, ...character }) => (
+        <section className="panel mt-6" key={id}>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b px-4 py-3">
+            {player.characters.length === 1 ? (
+              <h2 className="text-xl">Loot</h2>
+            ) : (
+              <h2
+                className="flex items-center gap-2.5 text-xl"
+                style={{ color: getClassColor(character.playerClass) }}
+              >
+                <ClassIcon
+                  className="size-8"
+                  playerClass={character.playerClass}
+                />
+                {name}
+              </h2>
+            )}
             <ResponseCounts awards={awards} />
           </div>
           {awards.length === 0 ? (
-            <p className="mt-2 text-sm">No loot yet.</p>
+            <p className="p-4 text-sm">No loot yet.</p>
           ) : (
-            <AwardList awards={awards} showDate />
+            <AwardList awards={awards} subject="player" />
           )}
-          <h3 className="mt-6 font-medium">Wanted but didn’t get</h3>
-          <MissedList missed={missed} show="item" />
+          <div className="border-t p-4">
+            <h3 className="font-medium">Wanted but didn’t get</h3>
+            <MissedList missed={missed} show="item" />
+          </div>
         </section>
       ))}
     </>

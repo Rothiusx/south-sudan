@@ -85,14 +85,14 @@ export const RecentImports = ({
   imports: RecentImport[];
 }) => (
   <section className="mt-10">
-    <h2 className="text-lg font-semibold">Recent imports</h2>
+    <h2 className="text-2xl">Recent imports</h2>
     {imports.length === 0 ? (
       <p className="text-muted-foreground mt-2">None yet.</p>
     ) : null}
-    <ul className="mt-2 divide-y">
+    <ul className="panel divide-border/60 mt-3 divide-y empty:hidden">
       {imports.map(({ counts, createdAt, createdBy, format, id, status }) => (
         <li
-          className="flex flex-wrap items-center justify-between gap-2 py-2"
+          className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
           key={id}
         >
           <span>

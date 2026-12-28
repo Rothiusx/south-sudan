@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 
+import { Gate } from "#/components/gate";
 import { Button } from "#/components/ui/button";
 import { accessQuery } from "#/lib/access-query";
 import { authClient } from "#/lib/auth-client";
@@ -23,12 +24,10 @@ const LoginPage = () => {
   };
 
   return (
-    <main className="mx-auto flex min-h-svh max-w-sm flex-col justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">South Sudan</h1>
-      <p className="text-muted-foreground">
-        Sign in with the Discord account you use in our server.
-      </p>
+    <Gate title="South Sudan">
+      <p>Sign in with the Discord account you use in our server.</p>
       <Button
+        className="h-11 px-8 text-base"
         onClick={() => {
           void signIn();
         }}
@@ -40,7 +39,7 @@ const LoginPage = () => {
           Signing in didn’t work ({error}). Try again.
         </p>
       )}
-    </main>
+    </Gate>
   );
 };
 

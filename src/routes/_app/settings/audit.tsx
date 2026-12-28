@@ -12,9 +12,9 @@ const AuditPage = () => {
         Every change to settings and awards, newest first.
       </p>
       {entries.length === 0 ? <p className="mt-4">No changes yet.</p> : null}
-      <ol className="mt-2 divide-y text-sm">
+      <ol className="panel divide-border/60 mt-3 divide-y text-sm empty:hidden">
         {entries.map(({ action, actor, at, changes, id, kind, name }) => (
-          <li className="py-3" key={id}>
+          <li className="px-4 py-3" key={id}>
             <p className="flex flex-wrap gap-x-3">
               <span className="text-muted-foreground tabular-nums">
                 {formatDateTime(at)}

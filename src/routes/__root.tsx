@@ -9,6 +9,8 @@ import {
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import type { ReactNode } from "react";
 
+import icon from "../assets/icon.svg";
+
 import appCss from "../styles.css?url";
 
 const devtoolsPlugins = [
@@ -38,7 +40,7 @@ export const Route = createRootRouteWithContext<{
   head: () => ({
     links: [
       { href: appCss, rel: "stylesheet" },
-      { href: "data:,", rel: "icon" },
+      { href: icon, rel: "icon" },
     ],
     meta: [
       { charSet: "utf-8" },

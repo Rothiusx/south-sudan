@@ -9,6 +9,7 @@ import {
   RecentImports,
 } from "#/components/import/recent-imports";
 import { RemovedAwards } from "#/components/import/removed-awards";
+import { PageHeader } from "#/components/page-header";
 import { Button } from "#/components/ui/button";
 import { Textarea } from "#/components/ui/textarea";
 import { hasRole } from "#/lib/access";
@@ -35,7 +36,7 @@ const PasteForm = ({
   };
 
   return (
-    <form className="mt-4 flex flex-col gap-3" onSubmit={handleSubmit}>
+    <form className="panel flex flex-col gap-3 p-4" onSubmit={handleSubmit}>
       <label className="font-medium" htmlFor="export">
         RCLootCouncil export
       </label>
@@ -82,9 +83,9 @@ const ImportPage = () => {
 
   return (
     <>
-      <h1 className="text-xl font-semibold">Import</h1>
+      <PageHeader title="Import" />
       {finished && !read.data ? (
-        <output className="mt-4 block rounded-md border p-3">
+        <output className="panel border-gold/60 mb-4 block p-3">
           Import finished: {describeCounts(finished)}.
         </output>
       ) : null}

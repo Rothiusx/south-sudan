@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AwardList } from "#/components/loot/award-list";
 import { LootFilters } from "#/components/loot/loot-filters";
 import { ResponseCounts } from "#/components/loot/response-counts";
+import { PageHeader } from "#/components/page-header";
 import { Button } from "#/components/ui/button";
 import { hasRole } from "#/lib/access";
 import type { LootSearch } from "#/lib/loot/filter";
@@ -16,6 +17,7 @@ import {
 import { getLoot } from "#/lib/loot/loot.functions";
 import type { Character, LootAward, Raid } from "#/lib/loot/loot.server";
 import { formatRaidDate } from "#/lib/raid-date";
+import { getScene, rankInstances } from "#/lib/raid-scene";
 
 /** Every date adds dozens of icons to load, so older ones wait. */
 const datesPerPage = 4;
@@ -31,6 +33,24 @@ const describeRaid = (raid: Raid | undefined, characters: Character[]) => {
   );
   return `${attended.size} players attended`;
 };
+
+/** The pictures of a night's raids, side by side. */
+const RaidBanner = ({ instances }: { instances: string[] }) => (
+  <div aria-hidden className="absolute inset-0 -z-10 flex overflow-hidden">
+    {[...new Set(instances.map(getScene))].map((scene) => (
+      <div
+        className="border-gold/50 -ml-12 flex-1 -skew-x-12 overflow-hidden border-l-2 first:border-l-0 last:-mr-12"
+        key={scene}
+      >
+        <div
+          className="-mx-12 h-full skew-x-12 bg-cover bg-[70%_62%]"
+          style={{ backgroundImage: `url(${scene})` }}
+        />
+      </div>
+    ))}
+    <div className="from-background/95 to-background/10 absolute inset-0 bg-linear-to-t" />
+  </div>
+);
 
 const DateSection = ({
   attendance,
@@ -48,21 +68,26 @@ const DateSection = ({
       await navigator.clipboard.writeText(toDiscordText(raidDate, awards));
     },
   });
+  const instances = rankInstances(awards);
   return (
-    <section className="mt-8">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b pb-2">
-        <h2 className="font-semibold">{formatRaidDate(raidDate)}</h2>
+    <section className="panel mt-8 overflow-hidden">
+      <div className="relative isolate flex flex-wrap items-end gap-x-6 gap-y-2 border-b px-4 pt-14 pb-3">
+        <RaidBanner instances={instances} />
+        <div className="w-full sm:w-auto">
+          <h2 className="text-2xl text-white">{formatRaidDate(raidDate)}</h2>
+          <p className="text-sm">{instances.join(" and ")}</p>
+        </div>
         <ResponseCounts awards={awards} />
         {canEdit ? (
           <Link
-            className="text-muted-foreground text-sm underline underline-offset-4"
+            className="hover:text-gold text-sm underline underline-offset-4"
             params={{ raidDate }}
             to="/settings/attendance/$raidDate"
           >
             {attendance}
           </Link>
         ) : (
-          <span className="text-muted-foreground text-sm">{attendance}</span>
+          <span className="text-sm">{attendance}</span>
         )}
         <Button
           className="ml-auto"
@@ -77,7 +102,10 @@ const DateSection = ({
         </Button>
       </div>
       {copy.isError ? (
-        <p className="text-destructive-foreground mt-2 text-sm" role="alert">
+        <p
+          className="text-destructive-foreground px-4 pt-3 text-sm"
+          role="alert"
+        >
           Your browser didn’t allow copying.
         </p>
       ) : null}
@@ -107,7 +135,7 @@ const LootPage = () => {
 
   return (
     <>
-      <h1 className="text-xl font-semibold">Loot</h1>
+      <PageHeader title="Loot" />
       <LootFilters
         canShowHidden={isOfficer}
         loot={loot}

@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 
+import { ClassIcon } from "#/components/class-icon";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { NativeSelect } from "#/components/ui/native-select";
@@ -63,7 +64,7 @@ const PlayersPage = () => {
         className="mt-3 min-w-0"
         disabled={access.readOnly || change.isPending}
       >
-        <ul className="divide-y text-sm">
+        <ul className="panel divide-border/60 divide-y text-sm empty:hidden">
           {players.map((player) => {
             const others = players.filter(({ id }) => id !== player.id);
             const isSimilar = ({ characters }: PlayerSummary) =>
@@ -73,7 +74,7 @@ const PlayersPage = () => {
             const similar = others.filter(isSimilar);
             return (
               <li
-                className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3"
+                className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3"
                 key={player.id}
               >
                 <ul className="flex flex-1 flex-col gap-2">
@@ -83,8 +84,12 @@ const PlayersPage = () => {
                         className="flex flex-wrap items-center gap-2"
                         key={id}
                       >
+                        <ClassIcon
+                          className={isMain ? undefined : "ml-4"}
+                          playerClass={playerClass}
+                        />
                         <span
-                          className={isMain ? "font-medium" : "pl-4"}
+                          className={isMain ? "font-medium" : undefined}
                           style={{ color: getClassColor(playerClass) }}
                         >
                           {name}

@@ -27,9 +27,9 @@ export const ImportAttendance = ({
 }) =>
   checklists.length === 0 ? null : (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Attendance</h2>
+      <h2 className="mt-2 text-2xl">Attendance</h2>
       {checklists.map(({ checklist, entries, isRecording, raidDate }) => (
-        <div className="rounded-md border p-3" key={raidDate}>
+        <div className="panel p-4" key={raidDate}>
           <label className="flex items-center gap-2">
             <input
               checked={isRecording}

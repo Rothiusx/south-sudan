@@ -28,8 +28,8 @@ export const RemovedAwards = ({ awards }: { awards: RemovedAward[] }) => {
     return null;
   }
   return (
-    <details className="mt-10">
-      <summary className="cursor-pointer text-lg font-semibold">
+    <details className="panel mt-10 p-4">
+      <summary className="font-display cursor-pointer text-lg">
         Removed awards ({awards.length})
       </summary>
       <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
