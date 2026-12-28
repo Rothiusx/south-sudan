@@ -12,6 +12,15 @@ import { accessQuery } from "#/lib/access-query";
 
 const activeLinkProps = { className: "text-foreground" };
 
+const NotFound = () => (
+  <>
+    <h1 className="text-xl font-semibold">Not found</h1>
+    <p className="text-muted-foreground mt-2">
+      This page doesn’t exist, or you can’t see it.
+    </p>
+  </>
+);
+
 const AppLayout = () => {
   const { access } = Route.useRouteContext();
   return (
@@ -22,6 +31,9 @@ const AppLayout = () => {
           <nav className="text-muted-foreground flex gap-4 text-sm">
             <Link activeProps={activeLinkProps} to="/">
               Overview
+            </Link>
+            <Link activeProps={activeLinkProps} to="/loot">
+              Loot
             </Link>
             {hasRole(access.role, "officer") ? (
               <>
@@ -71,4 +83,5 @@ export const Route = createFileRoute("/_app")({
     throw new Error("Unreachable");
   },
   component: AppLayout,
+  notFoundComponent: NotFound,
 });

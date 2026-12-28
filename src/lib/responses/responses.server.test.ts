@@ -16,7 +16,7 @@ import {
 import { parseExport } from "#/lib/import/parse-export";
 import { createAward } from "#/lib/import/test-awards";
 import { readLoot } from "#/lib/loot/loot.server";
-import { getCharacterTotals, getUncounted } from "#/lib/loot/totals";
+import { getPlayerTotals, getUncounted } from "#/lib/loot/totals";
 
 import type { EditedResponses } from "./draft";
 import {
@@ -307,7 +307,7 @@ describe("responses", () => {
       expect(loot.awards.map(({ response }) => response)).toContain(
         "Disenchant"
       );
-      expect(getCharacterTotals(loot)).toMatchObject([{ total: 1 }]);
+      expect(getPlayerTotals(loot)).toMatchObject([{ total: 1 }]);
     });
   });
 

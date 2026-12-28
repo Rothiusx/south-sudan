@@ -14,8 +14,12 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as NoAccessRouteImport } from './routes/no-access'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppImportRouteImport } from './routes/_app/import'
+import { Route as AppLootRouteImport } from './routes/_app/loot'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppItemsItemIdRouteImport } from './routes/_app/items/$itemId'
+import { Route as AppPlayersPlayerIdRouteImport } from './routes/_app/players/$playerId'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
+import { Route as AppSettingsAuditRouteImport } from './routes/_app/settings/audit'
 import { Route as AppSettingsVisibilityRouteImport } from './routes/_app/settings/visibility'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
@@ -43,14 +47,34 @@ const AppImportRoute = AppImportRouteImport.update({
   path: '/import',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLootRoute = AppLootRouteImport.update({
+  id: '/loot',
+  path: '/loot',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppItemsItemIdRoute = AppItemsItemIdRouteImport.update({
+  id: '/items/$itemId',
+  path: '/items/$itemId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlayersPlayerIdRoute = AppPlayersPlayerIdRouteImport.update({
+  id: '/players/$playerId',
+  path: '/players/$playerId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsAuditRoute = AppSettingsAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsVisibilityRoute = AppSettingsVisibilityRouteImport.update({
@@ -69,7 +93,11 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/import': typeof AppImportRoute
+  '/loot': typeof AppLootRoute
   '/settings': typeof AppSettingsRouteWithChildren
+  '/items/$itemId': typeof AppItemsItemIdRoute
+  '/players/$playerId': typeof AppPlayersPlayerIdRoute
+  '/settings/audit': typeof AppSettingsAuditRoute
   '/settings/visibility': typeof AppSettingsVisibilityRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/settings/': typeof AppSettingsIndexRoute
@@ -78,7 +106,11 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/import': typeof AppImportRoute
+  '/loot': typeof AppLootRoute
   '/': typeof AppIndexRoute
+  '/items/$itemId': typeof AppItemsItemIdRoute
+  '/players/$playerId': typeof AppPlayersPlayerIdRoute
+  '/settings/audit': typeof AppSettingsAuditRoute
   '/settings/visibility': typeof AppSettingsVisibilityRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/settings': typeof AppSettingsIndexRoute
@@ -89,8 +121,12 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/_app/import': typeof AppImportRoute
+  '/_app/loot': typeof AppLootRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/': typeof AppIndexRoute
+  '/_app/items/$itemId': typeof AppItemsItemIdRoute
+  '/_app/players/$playerId': typeof AppPlayersPlayerIdRoute
+  '/_app/settings/audit': typeof AppSettingsAuditRoute
   '/_app/settings/visibility': typeof AppSettingsVisibilityRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
@@ -102,7 +138,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/import'
+    | '/loot'
     | '/settings'
+    | '/items/$itemId'
+    | '/players/$playerId'
+    | '/settings/audit'
     | '/settings/visibility'
     | '/api/auth/$'
     | '/settings/'
@@ -111,7 +151,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/import'
+    | '/loot'
     | '/'
+    | '/items/$itemId'
+    | '/players/$playerId'
+    | '/settings/audit'
     | '/settings/visibility'
     | '/api/auth/$'
     | '/settings'
@@ -121,8 +165,12 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/_app/import'
+    | '/_app/loot'
     | '/_app/settings'
     | '/_app/'
+    | '/_app/items/$itemId'
+    | '/_app/players/$playerId'
+    | '/_app/settings/audit'
     | '/_app/settings/visibility'
     | '/api/auth/$'
     | '/_app/settings/'
@@ -172,6 +220,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppImportRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/loot': {
+      id: '/_app/loot'
+      path: '/loot'
+      fullPath: '/loot'
+      preLoaderRoute: typeof AppLootRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -179,11 +234,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/items/$itemId': {
+      id: '/_app/items/$itemId'
+      path: '/items/$itemId'
+      fullPath: '/items/$itemId'
+      preLoaderRoute: typeof AppItemsItemIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/players/$playerId': {
+      id: '/_app/players/$playerId'
+      path: '/players/$playerId'
+      fullPath: '/players/$playerId'
+      preLoaderRoute: typeof AppPlayersPlayerIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/': {
       id: '/_app/settings/'
       path: '/'
       fullPath: '/settings/'
       preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/audit': {
+      id: '/_app/settings/audit'
+      path: '/audit'
+      fullPath: '/settings/audit'
+      preLoaderRoute: typeof AppSettingsAuditRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/visibility': {
@@ -204,11 +280,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppSettingsRouteChildren {
+  AppSettingsAuditRoute: typeof AppSettingsAuditRoute
   AppSettingsVisibilityRoute: typeof AppSettingsVisibilityRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
+  AppSettingsAuditRoute: AppSettingsAuditRoute,
   AppSettingsVisibilityRoute: AppSettingsVisibilityRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
@@ -219,14 +297,20 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppImportRoute: typeof AppImportRoute
+  AppLootRoute: typeof AppLootRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
+  AppItemsItemIdRoute: typeof AppItemsItemIdRoute
+  AppPlayersPlayerIdRoute: typeof AppPlayersPlayerIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppImportRoute: AppImportRoute,
+  AppLootRoute: AppLootRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
+  AppItemsItemIdRoute: AppItemsItemIdRoute,
+  AppPlayersPlayerIdRoute: AppPlayersPlayerIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

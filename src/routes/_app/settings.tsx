@@ -33,6 +33,13 @@ const SettingsLayout = () => (
       >
         Visibility
       </Link>
+      <Link
+        activeProps={activeLinkProps}
+        className={linkClass}
+        to="/settings/audit"
+      >
+        Audit log
+      </Link>
     </nav>
     <Outlet />
   </>
