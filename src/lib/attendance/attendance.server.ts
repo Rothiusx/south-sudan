@@ -283,7 +283,7 @@ const writeAttendance = async (
   }
   const raidIds = lists.map(({ raidId }) => raidId);
   const people = lists.flatMap(({ entries }) =>
-    entries.map(({ name }) => ({ name, playerClass: null }))
+    entries.map(({ name, playerClass = null }) => ({ name, playerClass }))
   );
   const characterIds =
     people.length === 0

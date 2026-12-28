@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import type { AttendanceEntry } from "#/lib/attendance/checklist";
+import { addClasses } from "#/lib/attendance/checklist";
 import { getAwardedAt } from "#/lib/import/award";
 import { getImportChecklists } from "#/lib/import/import-checklists";
 import type { ImportCounts } from "#/lib/import/import.server";
@@ -241,7 +242,10 @@ export const ImportReview = ({
   const confirm = useMutation({
     mutationFn: async () => {
       const counts = await confirmImport({
-        attendance: recorded.map(({ entries, raid }) => ({ entries, raid })),
+        attendance: recorded.map(({ checklist, entries, raid }) => ({
+          entries: addClasses(entries, checklist),
+          raid,
+        })),
         awards: [...preview.new, ...preview.changed.map(({ award }) => award)],
         format: parsed.format,
         ignore: preview.ignore,

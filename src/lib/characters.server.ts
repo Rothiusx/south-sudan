@@ -27,7 +27,8 @@ export const saveCharacters = async (tx: Transaction, people: Person[]) => {
     .from(characters)
     .where(inArray(characters.nameKey, keys));
 
-  // Names added to an attendance list have no class until they show up in loot.
+  // Names typed into an attendance list have no class until they show up in loot
+  // or in Warcraft Logs.
   const completed = existing.flatMap((character) => {
     const playerClass = byKey.get(character.nameKey)?.playerClass ?? null;
     return character.class === null && playerClass !== null

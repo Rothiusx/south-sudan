@@ -35,6 +35,7 @@ import {
   splitRaid,
 } from "./attendance.server";
 import type { AttendanceEntry } from "./checklist";
+import { addClasses, buildChecklist } from "./checklist";
 
 vi.mock(import("#/db/index.server"));
 
@@ -91,6 +92,14 @@ const getCharacterId = async (name: string) => {
     .from(schema.characters)
     .where(eq(schema.characters.name, name));
   return row?.id ?? 0;
+};
+
+const getClass = async (name: string) => {
+  const [row] = await db
+    .select({ playerClass: schema.characters.class })
+    .from(schema.characters)
+    .where(eq(schema.characters.name, name));
+  return row?.playerClass;
 };
 
 const getPlayerId = async (name: string) => {
@@ -343,6 +352,33 @@ describe("alts and attendance", () => {
       await expect(readAttendanceContext()).resolves.toMatchObject({
         recordedRaids: [raid],
       });
+    });
+
+    it("take a class from the logs, also for someone stored without one", async () => {
+      await runImport(awards, present("Quiet Healer"));
+
+      await expect(getClass("Quiet Healer")).resolves.toBeNull();
+
+      const checklist = buildChecklist(raid, [], {
+        present: [{ name: "quiet healer", playerClass: "DRUID" }],
+        status: "found",
+        strangers: [],
+      });
+      const raidId = await getRaidId();
+      await saveChecklist(
+        { entries: addClasses(present("Quiet Healer"), checklist), raidId },
+        officer
+      );
+
+      await expect(getClass("Quiet Healer")).resolves.toBe("DRUID");
+
+      // Saving without one doesn't take it away.
+      await saveChecklist(
+        { entries: present("Quiet Healer"), raidId },
+        officer
+      );
+
+      await expect(getClass("Quiet Healer")).resolves.toBe("DRUID");
     });
 
     it("don't count while the raid has no loot", async () => {

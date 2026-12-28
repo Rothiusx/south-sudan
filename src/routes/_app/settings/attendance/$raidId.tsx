@@ -12,6 +12,7 @@ import {
   getChecklist,
   updateChecklist,
 } from "#/lib/attendance/attendance.functions";
+import { addClasses } from "#/lib/attendance/checklist";
 import { toNameKey } from "#/lib/name-key";
 import { orNotFound } from "#/lib/or-not-found";
 import { formatGroup } from "#/lib/raid";
@@ -38,7 +39,9 @@ const ChecklistPage = () => {
   );
   const save = useMutation({
     mutationFn: async () => {
-      await updateChecklist({ data: { entries, raidId: raid.id } });
+      await updateChecklist({
+        data: { entries: addClasses(entries, checklist), raidId: raid.id },
+      });
       await router.invalidate({ sync: true });
     },
   });

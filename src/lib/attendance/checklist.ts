@@ -8,6 +8,8 @@ const entriesSchema = z
   .array(
     z.object({
       name: z.string().trim().min(1).max(200),
+      /** Someone without loot only has one in Warcraft Logs. */
+      playerClass: z.string().max(200).nullish(),
       /** Both count as attended. */
       status: z.enum(["present", "bench"]),
     })
@@ -98,6 +100,26 @@ export const buildChecklist = (
       .filter(({ name }) => !appearedKeys.has(toNameKey(name)))
       .toSorted(byName),
   };
+};
+
+/** Adds what the checklist knows, for people the app has no class of yet. */
+export const addClasses = (
+  entries: AttendanceEntry[],
+  {
+    appeared,
+    others,
+  }: Pick<ReturnType<typeof buildChecklist>, "appeared" | "others">
+): AttendanceEntry[] => {
+  const classes = new Map(
+    [...appeared, ...others].map(({ name, playerClass }) => [
+      toNameKey(name),
+      playerClass,
+    ])
+  );
+  return entries.map((entry) => ({
+    ...entry,
+    playerClass: classes.get(toNameKey(entry.name)),
+  }));
 };
 
 export const setStatus = (
