@@ -20,7 +20,7 @@ interface Row {
 }
 
 const logsMessages = {
-  none: "Warcraft Logs has no raid on this date yet.",
+  none: "Warcraft Logs has no raid on this date yet. If the log is uploaded later, open this date under Settings → Attendance.",
   off: null,
   unavailable: "Warcraft Logs can’t be reached right now.",
 };

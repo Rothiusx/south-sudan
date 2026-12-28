@@ -74,6 +74,18 @@ const createColumns = (values: Loot["values"]) => {
         })
       ),
     helper.accessor("total", { header: "Total", sortDescFirst: true }),
+    helper.accessor("attended", {
+      cell: ({ getValue }) => getValue() ?? "Not recorded",
+      header: "Raids",
+      sortDescFirst: true,
+      sortUndefined: "last",
+    }),
+    helper.accessor("bigUpgradesPerRaid", {
+      cell: ({ getValue }) => getValue()?.toFixed(1) ?? "–",
+      header: `${bigUpgrades.join(" + ")} per raid`,
+      sortDescFirst: true,
+      sortUndefined: "last",
+    }),
     helper.accessor("lastBigUpgrade", {
       cell: ({ getValue }) => {
         const date = getValue();
