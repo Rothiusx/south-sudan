@@ -4,16 +4,17 @@ Shows who got which item in our WoW Forever raids, why, and who else wanted it. 
 
 ## Local setup
 
+You need [Bun](https://bun.sh) and Docker.
+
 1. `bun install`
-2. Copy `.env.example` to `.env.local` and fill it in.
-3. `bun run db:migrate`
-4. `bun run dev`, then open <http://localhost:3000>
+2. Copy `.env.example` to `.env.local` and fill it in. See [Discord](#discord) for the `DISCORD_*` values.
+3. `docker compose up -d --wait` starts Postgres
+4. `bun run db:migrate` creates the tables
+5. `bun run dev`, then open <http://localhost:3000>
 
-Any Postgres works locally, for example:
+`docker compose down` stops the database and keeps its data. `docker compose down -v` deletes the data too.
 
-```sh
-docker run -d --name south-sudan-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=loot -p 5432:5432 postgres:17-alpine
-```
+`bun run db:studio` opens a browser view of the database.
 
 ### Discord
 
