@@ -51,6 +51,8 @@ export const settings = pgTable(
       .notNull()
       .default("members"),
     id: integer("id").primaryKey().default(1),
+    /** Goes up with every change, to notice when someone else saved first. */
+    responsesVersion: integer("responses_version").notNull().default(0),
   },
   (table) => [check("settings_single_row", sql`${table.id} = 1`)]
 );

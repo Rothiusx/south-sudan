@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "responses_version" integer DEFAULT 0 NOT NULL;
