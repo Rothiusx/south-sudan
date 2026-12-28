@@ -51,7 +51,10 @@ export const defaultTypeCode = "default";
 /** The addon sometimes stores this instead of the button's name. */
 const placeholders = new Set(["", "response"]);
 
-const isButtonNumber = (responseId: string) => /^\d+$/u.test(responseId);
+export const isPlaceholder = (response: string) =>
+  placeholders.has(toNameKey(response));
+
+export const isButtonNumber = (responseId: string) => /^\d+$/u.test(responseId);
 
 const toButtonKey = (
   lootedBy: string,
@@ -102,8 +105,7 @@ export const createButtonNamer = (labels: ButtonLabel[]) => {
     if (winner.isAwardReason) {
       return name === "" ? { status: "unnamed" } : { name, status: "named" };
     }
-    return isButtonNumber(winner.responseId) &&
-      !placeholders.has(toNameKey(name))
+    return isButtonNumber(winner.responseId) && !isPlaceholder(name)
       ? { name, status: "named" }
       : nameButton(winner);
   };

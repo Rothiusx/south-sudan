@@ -8,10 +8,14 @@ import {
   describeCounts,
   RecentImports,
 } from "#/components/import/recent-imports";
+import { RemovedAwards } from "#/components/import/removed-awards";
 import { Button } from "#/components/ui/button";
 import { Textarea } from "#/components/ui/textarea";
 import { hasRole } from "#/lib/access";
-import { getRecentImports } from "#/lib/import/import.functions";
+import {
+  getRecentImports,
+  getRemovedAwards,
+} from "#/lib/import/import.functions";
 import type { ImportCounts } from "#/lib/import/import.server";
 import { loadExport } from "#/lib/import/run-import";
 
@@ -61,7 +65,7 @@ const PasteForm = ({
 };
 
 const ImportPage = () => {
-  const recentImports = Route.useLoaderData();
+  const { recentImports, removedAwards } = Route.useLoaderData();
   const { access } = Route.useRouteContext();
   const router = useRouter();
   const read = useMutation({ mutationFn: loadExport });
@@ -99,6 +103,7 @@ const ImportPage = () => {
         canUndo={hasRole(access.role, "admin")}
         imports={recentImports}
       />
+      <RemovedAwards awards={removedAwards} />
     </>
   );
 };
@@ -110,5 +115,12 @@ export const Route = createFileRoute("/_app/import")({
     }
   },
   component: ImportPage,
-  loader: async () => await getRecentImports(),
+  loader: async ({ context }) => {
+    const isAdmin = hasRole(context.access.role, "admin");
+    const [recentImports, removedAwards] = await Promise.all([
+      getRecentImports(),
+      isAdmin ? getRemovedAwards() : [],
+    ]);
+    return { recentImports, removedAwards };
+  },
 });

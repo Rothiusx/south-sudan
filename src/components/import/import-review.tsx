@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { Button } from "#/components/ui/button";
+import type { AttendanceEntry } from "#/lib/attendance/checklist";
+import { getImportChecklists } from "#/lib/import/import-checklists";
 import type { ImportCounts } from "#/lib/import/import.server";
 import type { DateGroup, Preview } from "#/lib/import/preview";
 import { buildPreview, countSmall, groupByDate } from "#/lib/import/preview";
@@ -11,6 +13,7 @@ import { confirmImport } from "#/lib/import/run-import";
 import { formatRaidDate } from "#/lib/raid-date";
 
 import { AwardLine } from "./award-line";
+import { ImportAttendance } from "./import-attendance";
 
 /** Returns a copy with `value` added or taken out. */
 const toggle = (values: ReadonlySet<string>, value: string) => {
@@ -108,6 +111,18 @@ const Warnings = ({
       ))}
     </Group>
     <Group
+      count={preview.unknownResponses.length}
+      hint="No response in the settings has these button names yet. They're imported, and show up as Unknown until you assign them under Settings → Responses."
+      open
+      title="Unknown button names"
+    >
+      {preview.unknownResponses.map(({ count, name }) => (
+        <li key={name}>
+          {name}, {count} {count === 1 ? "award" : "awards"}
+        </li>
+      ))}
+    </Group>
+    <Group
       count={preview.repeated.length}
       hint="The same player got the same item more than once on one date. Check that this is right."
       open
@@ -152,7 +167,7 @@ const TickList = ({
 
 /** Preview of an export that was read. Nothing is saved until it's confirmed. */
 export const ImportReview = ({
-  loaded: { context, parsed },
+  loaded: { attendance, context, parsed },
   onCancel,
   onDone,
 }: {
@@ -170,6 +185,12 @@ export const ImportReview = ({
     new Set()
   );
   const [restore, setRestore] = useState<ReadonlySet<string>>(new Set());
+  const [skippedLists, setSkippedLists] = useState<ReadonlySet<string>>(
+    new Set()
+  );
+  const [editedLists, setEditedLists] = useState<
+    ReadonlyMap<string, AttendanceEntry[]>
+  >(new Map());
 
   const dates = new Set(
     groups
@@ -190,17 +211,35 @@ export const ImportReview = ({
   const restored = preview.removedEarlier.filter(({ sourceId }) =>
     restore.has(sourceId)
   );
+  const checklists = getImportChecklists({
+    ...attendance,
+    awards: preview.included,
+    dates,
+    stored: context.stored,
+  }).map((list) => ({
+    ...list,
+    entries: editedLists.get(list.raidDate) ?? list.entries,
+    isRecording: !skippedLists.has(list.raidDate),
+  }));
+  const recorded = checklists.filter(
+    ({ entries, isRecording }) => isRecording && entries.length > 0
+  );
   const hasWork =
     preview.new.length +
       preview.changed.length +
       preview.ignore.length +
       remove.size +
-      restored.length >
+      restored.length +
+      recorded.length >
     0;
 
   const confirm = useMutation({
     mutationFn: async () => {
       const counts = await confirmImport({
+        attendance: recorded.map(({ entries, raidDate }) => ({
+          entries,
+          raidDate,
+        })),
         awards: [...preview.new, ...preview.changed.map(({ award }) => award)],
         format: parsed.format,
         ignore: preview.ignore,
@@ -298,6 +337,16 @@ export const ImportReview = ({
           </li>
         ))}
       </Group>
+
+      <ImportAttendance
+        checklists={checklists}
+        onChange={(raidDate, entries) => {
+          setEditedLists((edited) => new Map(edited).set(raidDate, entries));
+        }}
+        onToggle={(raidDate) => {
+          setSkippedLists((skipped) => toggle(skipped, raidDate));
+        }}
+      />
 
       {preview.ignore.length > 0 ? (
         <p className="text-muted-foreground text-sm">

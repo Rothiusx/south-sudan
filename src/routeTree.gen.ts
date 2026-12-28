@@ -20,8 +20,11 @@ import { Route as AppItemsItemIdRouteImport } from './routes/_app/items/$itemId'
 import { Route as AppPlayersPlayerIdRouteImport } from './routes/_app/players/$playerId'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAuditRouteImport } from './routes/_app/settings/audit'
+import { Route as AppSettingsPlayersRouteImport } from './routes/_app/settings/players'
 import { Route as AppSettingsVisibilityRouteImport } from './routes/_app/settings/visibility'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AppSettingsAttendanceIndexRouteImport } from './routes/_app/settings/attendance/index'
+import { Route as AppSettingsAttendanceRaidDateRouteImport } from './routes/_app/settings/attendance/$raidDate'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -77,6 +80,11 @@ const AppSettingsAuditRoute = AppSettingsAuditRouteImport.update({
   path: '/audit',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsPlayersRoute = AppSettingsPlayersRouteImport.update({
+  id: '/players',
+  path: '/players',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsVisibilityRoute = AppSettingsVisibilityRouteImport.update({
   id: '/visibility',
   path: '/visibility',
@@ -87,6 +95,18 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppSettingsAttendanceIndexRoute =
+  AppSettingsAttendanceIndexRouteImport.update({
+    id: '/attendance/',
+    path: '/attendance/',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
+const AppSettingsAttendanceRaidDateRoute =
+  AppSettingsAttendanceRaidDateRouteImport.update({
+    id: '/attendance/$raidDate',
+    path: '/attendance/$raidDate',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -98,9 +118,12 @@ export interface FileRoutesByFullPath {
   '/items/$itemId': typeof AppItemsItemIdRoute
   '/players/$playerId': typeof AppPlayersPlayerIdRoute
   '/settings/audit': typeof AppSettingsAuditRoute
+  '/settings/players': typeof AppSettingsPlayersRoute
   '/settings/visibility': typeof AppSettingsVisibilityRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/settings/': typeof AppSettingsIndexRoute
+  '/settings/attendance/$raidDate': typeof AppSettingsAttendanceRaidDateRoute
+  '/settings/attendance/': typeof AppSettingsAttendanceIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -111,9 +134,12 @@ export interface FileRoutesByTo {
   '/items/$itemId': typeof AppItemsItemIdRoute
   '/players/$playerId': typeof AppPlayersPlayerIdRoute
   '/settings/audit': typeof AppSettingsAuditRoute
+  '/settings/players': typeof AppSettingsPlayersRoute
   '/settings/visibility': typeof AppSettingsVisibilityRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/settings': typeof AppSettingsIndexRoute
+  '/settings/attendance/$raidDate': typeof AppSettingsAttendanceRaidDateRoute
+  '/settings/attendance': typeof AppSettingsAttendanceIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -127,9 +153,12 @@ export interface FileRoutesById {
   '/_app/items/$itemId': typeof AppItemsItemIdRoute
   '/_app/players/$playerId': typeof AppPlayersPlayerIdRoute
   '/_app/settings/audit': typeof AppSettingsAuditRoute
+  '/_app/settings/players': typeof AppSettingsPlayersRoute
   '/_app/settings/visibility': typeof AppSettingsVisibilityRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/settings/attendance/$raidDate': typeof AppSettingsAttendanceRaidDateRoute
+  '/_app/settings/attendance/': typeof AppSettingsAttendanceIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -143,9 +172,12 @@ export interface FileRouteTypes {
     | '/items/$itemId'
     | '/players/$playerId'
     | '/settings/audit'
+    | '/settings/players'
     | '/settings/visibility'
     | '/api/auth/$'
     | '/settings/'
+    | '/settings/attendance/$raidDate'
+    | '/settings/attendance/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -156,9 +188,12 @@ export interface FileRouteTypes {
     | '/items/$itemId'
     | '/players/$playerId'
     | '/settings/audit'
+    | '/settings/players'
     | '/settings/visibility'
     | '/api/auth/$'
     | '/settings'
+    | '/settings/attendance/$raidDate'
+    | '/settings/attendance'
   id:
     | '__root__'
     | '/_app'
@@ -171,9 +206,12 @@ export interface FileRouteTypes {
     | '/_app/items/$itemId'
     | '/_app/players/$playerId'
     | '/_app/settings/audit'
+    | '/_app/settings/players'
     | '/_app/settings/visibility'
     | '/api/auth/$'
     | '/_app/settings/'
+    | '/_app/settings/attendance/$raidDate'
+    | '/_app/settings/attendance/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -262,6 +300,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsAuditRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/players': {
+      id: '/_app/settings/players'
+      path: '/players'
+      fullPath: '/settings/players'
+      preLoaderRoute: typeof AppSettingsPlayersRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/visibility': {
       id: '/_app/settings/visibility'
       path: '/visibility'
@@ -276,19 +321,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/settings/attendance/': {
+      id: '/_app/settings/attendance/'
+      path: '/attendance'
+      fullPath: '/settings/attendance/'
+      preLoaderRoute: typeof AppSettingsAttendanceIndexRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/attendance/$raidDate': {
+      id: '/_app/settings/attendance/$raidDate'
+      path: '/attendance/$raidDate'
+      fullPath: '/settings/attendance/$raidDate'
+      preLoaderRoute: typeof AppSettingsAttendanceRaidDateRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
   }
 }
 
 interface AppSettingsRouteChildren {
   AppSettingsAuditRoute: typeof AppSettingsAuditRoute
+  AppSettingsPlayersRoute: typeof AppSettingsPlayersRoute
   AppSettingsVisibilityRoute: typeof AppSettingsVisibilityRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+  AppSettingsAttendanceRaidDateRoute: typeof AppSettingsAttendanceRaidDateRoute
+  AppSettingsAttendanceIndexRoute: typeof AppSettingsAttendanceIndexRoute
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsAuditRoute: AppSettingsAuditRoute,
+  AppSettingsPlayersRoute: AppSettingsPlayersRoute,
   AppSettingsVisibilityRoute: AppSettingsVisibilityRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
+  AppSettingsAttendanceRaidDateRoute: AppSettingsAttendanceRaidDateRoute,
+  AppSettingsAttendanceIndexRoute: AppSettingsAttendanceIndexRoute,
 }
 
 const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(

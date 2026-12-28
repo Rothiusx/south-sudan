@@ -14,6 +14,7 @@ const context = {
   ignored: [],
   knownNameKeys: [],
   stored: [],
+  responseNames: ["Upgrade"],
   uncountedNames: ["Button5", "Disenchant"],
 };
 const dates = new Set(["2026-12-16", "2026-12-27"]);

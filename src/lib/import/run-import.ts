@@ -1,3 +1,5 @@
+import { getAttendanceContext } from "#/lib/attendance/attendance.functions";
+
 import type { Award, ExportFormat } from "./award";
 import { getRaidDate } from "./award";
 import {
@@ -23,15 +25,16 @@ export const loadExport = async (text: string) => {
   const dates = [
     ...new Set(parsed.awards.map(({ sourceId }) => getRaidDate(sourceId))),
   ];
-  const [known, stored] = await Promise.all([
+  const [known, attendance, stored] = await Promise.all([
     getKnown(),
+    getAttendanceContext(),
     Promise.all(
       chunk(dates, datesPerRequest).map(
         async (data) => await getAwardsOnDates({ data })
       )
     ),
   ]);
-  return { context: { ...known, stored: stored.flat() }, parsed };
+  return { attendance, context: { ...known, stored: stored.flat() }, parsed };
 };
 
 export type LoadedExport = Awaited<ReturnType<typeof loadExport>>;

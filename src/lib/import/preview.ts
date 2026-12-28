@@ -1,4 +1,5 @@
 import { toNameKey } from "#/lib/name-key";
+import { isButtonNumber, isPlaceholder } from "#/lib/responses/resolve";
 
 import type { Award } from "./award";
 import { getAwardedAt, getRaidDate } from "./award";
@@ -13,6 +14,8 @@ export interface ImportContext {
   /** Source IDs from dates that were left out of an earlier import. */
   ignored: string[];
   knownNameKeys: string[];
+  /** Button names that belong to one of the guild's responses. */
+  responseNames: string[];
   stored: StoredAward[];
   /** Button names that don't count as loot, such as Disenchant. */
   uncountedNames: string[];
@@ -67,6 +70,8 @@ export interface Preview {
   conflicts: { award: Award; stored: StoredAward }[];
   /** Awards on dates that aren't ticked and weren't left out before. */
   ignore: string[];
+  /** Everything on the ticked dates that ends up stored. */
+  included: Award[];
   missing: { looksLikeReaward: boolean; stored: StoredAward }[];
   /** New awards, and awards that come back after an undone import. */
   new: Award[];
@@ -76,6 +81,8 @@ export interface Preview {
   /** Removed by an earlier import. Stays removed unless restored. */
   removedEarlier: StoredAward[];
   unchanged: number;
+  /** Button names that no response has yet. They don't block the import. */
+  unknownResponses: { count: number; name: string }[];
 }
 
 const findRepeated = (awards: Award[], uncountedNames: string[]) => {
@@ -86,12 +93,25 @@ const findRepeated = (awards: Award[], uncountedNames: string[]) => {
         ({ response, responseId }) =>
           !uncounted.has(toNameKey(response)) &&
           // Otherwise the winner passed or didn't answer.
-          /^\d+$/u.test(responseId)
+          isButtonNumber(responseId)
       ),
       ({ itemId, player, sourceId }) =>
         `${getRaidDate(sourceId)} ${itemId} ${toNameKey(player)}`
     ).values(),
   ].filter((group) => group.length > 1);
+};
+
+const findUnknownResponses = (awards: Award[], responseNames: string[]) => {
+  const known = new Set(responseNames.map(toNameKey));
+  const unknown = awards.filter(
+    ({ isAwardReason, response, responseId }) =>
+      (isAwardReason || isButtonNumber(responseId)) &&
+      !isPlaceholder(response) &&
+      !known.has(toNameKey(response))
+  );
+  return [
+    ...Map.groupBy(unknown, ({ response }) => toNameKey(response)).values(),
+  ].map((group) => ({ count: group.length, name: group[0]?.response ?? "" }));
 };
 
 const findMissing = (
@@ -140,6 +160,7 @@ export const buildPreview = (
     changed: [],
     conflicts: [],
     ignore: [],
+    included: [],
     missing: [],
     new: [],
     newCharacters: [],
@@ -149,8 +170,9 @@ export const buildPreview = (
     ),
     repeated: [],
     unchanged: 0,
+    unknownResponses: [],
   };
-  const included: Award[] = [];
+  const { included } = preview;
 
   for (const award of parsed.awards) {
     const stored = storedById.get(award.sourceId);
@@ -196,6 +218,10 @@ export const buildPreview = (
     .map(([, name]) => name)
     .toSorted((a, b) => a.localeCompare(b));
   preview.repeated = findRepeated(included, context.uncountedNames);
+  preview.unknownResponses = findUnknownResponses(
+    included,
+    context.responseNames
+  );
   preview.missing = findMissing(
     parsed,
     context.stored.filter(({ raidDate }) => options.dates.has(raidDate)),

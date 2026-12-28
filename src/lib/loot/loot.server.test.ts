@@ -36,7 +36,7 @@ const runImport = async (awards: Award[]) => {
   const importId = await startImport("player_export", officer);
   await saveAwards(importId, awards, officer);
   await finishImport(
-    { ignore: [], importId, remove: [], restore: [] },
+    { attendance: [], ignore: [], importId, remove: [], restore: [] },
     officer
   );
 };

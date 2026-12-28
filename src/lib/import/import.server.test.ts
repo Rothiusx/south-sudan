@@ -50,6 +50,7 @@ const runImport = async (
   );
   const counts = await finishImport(
     {
+      attendance: [],
       ignore: preview.ignore,
       importId,
       remove: preview.missing

@@ -25,9 +25,11 @@ import {
   imports,
   instances,
   items,
-  players,
   raids,
 } from "#/db/schema";
+import { writeAttendance } from "#/lib/attendance/attendance.server";
+import type { Attendance } from "#/lib/attendance/checklist";
+import { saveCharacters } from "#/lib/characters.server";
 import { toNameKey } from "#/lib/name-key";
 import {
   readResponses,
@@ -135,6 +137,7 @@ export const readKnown = async () => {
   return {
     ignored: ignored.map(({ sourceId }) => sourceId),
     knownNameKeys: known.map(({ nameKey }) => nameKey),
+    responseNames: values.flatMap(({ names }) => names),
     uncountedNames: values
       .filter(({ countsAsLoot }) => !countsAsLoot)
       .flatMap(({ names }) => names),
@@ -207,49 +210,6 @@ const saveItems = async (tx: Transaction, batch: Award[]) => {
     });
 };
 
-/** New characters get their own player. Returns IDs by name key. */
-const saveCharacters = async (tx: Transaction, batch: Award[]) => {
-  const people = new Map(
-    batch
-      .flatMap(({ contenders, player, playerClass }) => [
-        ...(contenders ?? []),
-        { name: player, playerClass },
-      ])
-      .map(({ name, playerClass }) => [
-        toNameKey(name),
-        { class: playerClass, name: name.normalize("NFC") },
-      ])
-  );
-  const keys = [...people.keys()];
-  const existing = await tx
-    .select({ nameKey: characters.nameKey })
-    .from(characters)
-    .where(inArray(characters.nameKey, keys));
-  const existingKeys = new Set(existing.map(({ nameKey }) => nameKey));
-  const added = [...people.values()].filter(
-    ({ name }) => !existingKeys.has(toNameKey(name))
-  );
-  if (added.length > 0) {
-    const newPlayers = await tx
-      .insert(players)
-      .values(added.map(({ name }) => ({ displayName: name })))
-      .returning();
-    await tx.insert(characters).values(
-      newPlayers.map(({ displayName, id }) => ({
-        class: people.get(toNameKey(displayName))?.class,
-        name: displayName,
-        nameKey: toNameKey(displayName),
-        playerId: id,
-      }))
-    );
-  }
-  const rows = await tx
-    .select({ id: characters.id, nameKey: characters.nameKey })
-    .from(characters)
-    .where(inArray(characters.nameKey, keys));
-  return new Map(rows.map(({ id, nameKey }) => [nameKey, id]));
-};
-
 const getId = <Key>(ids: Map<Key, number>, key: Key) => {
   const id = ids.get(key);
   if (id === undefined) {
@@ -305,7 +265,13 @@ const saveAwardRows = async (
   ]);
   const instanceIds = await saveInstances(tx, batch);
   await saveItems(tx, batch);
-  const characterIds = await saveCharacters(tx, batch);
+  const characterIds = await saveCharacters(
+    tx,
+    batch.flatMap(({ contenders, player, playerClass }) => [
+      ...(contenders ?? []),
+      { name: player, playerClass },
+    ])
+  );
 
   const rows = pending.map(({ award, changed, stored }) => {
     // Keeps the stored value unless this export has a newer one.
@@ -462,6 +428,7 @@ export const saveAwards = async (
 };
 
 export interface FinishImportInput {
+  attendance: Attendance[];
   ignore: string[];
   importId: number;
   remove: string[];
@@ -469,7 +436,7 @@ export interface FinishImportInput {
 }
 
 export const finishImport = async (
-  { ignore, importId, remove, restore }: FinishImportInput,
+  { attendance, ignore, importId, remove, restore }: FinishImportInput,
   userId: string
 ): Promise<ImportCounts> =>
   await db.transaction(async (tx) => {
@@ -497,6 +464,7 @@ export const finishImport = async (
         .values(ignore.map((sourceId) => ({ sourceId })))
         .onConflictDoNothing();
     }
+    await writeAttendance(tx, attendance, userId, "fill-in");
     await refreshButtonLabels(tx);
     const total = {
       ...counts,
@@ -563,3 +531,54 @@ export const readRecentImports = async () =>
     .leftJoin(user, eq(user.id, imports.createdBy))
     .orderBy(desc(imports.id))
     .limit(10);
+
+/** Awards that an import removed, or that went away by undoing one. */
+export const readRemovedAwards = async () =>
+  await db
+    .select({
+      id: awards.id,
+      itemName: items.name,
+      player: characters.name,
+      response: awards.rawResponse,
+      sourceId: awards.sourceId,
+    })
+    .from(awards)
+    .innerJoin(items, eq(items.itemId, awards.itemId))
+    .innerJoin(characters, eq(characters.id, awards.characterId))
+    .where(isNotNull(awards.deletedAt))
+    .orderBy(desc(awards.awardedAt), desc(awards.id));
+
+export const deletePermanently = async (awardIds: number[], actor: string) => {
+  await db.transaction(async (tx) => {
+    await lockWrites(tx);
+    const doomed = await tx
+      .select({
+        id: awards.id,
+        item: items.name,
+        player: characters.name,
+        response: awards.rawResponse,
+        sourceId: awards.sourceId,
+      })
+      .from(awards)
+      .innerJoin(items, eq(items.itemId, awards.itemId))
+      .innerJoin(characters, eq(characters.id, awards.characterId))
+      .where(and(inArray(awards.id, awardIds), isNotNull(awards.deletedAt)));
+    if (doomed.length === 0) {
+      return;
+    }
+    await tx.delete(awards).where(
+      inArray(
+        awards.id,
+        doomed.map(({ id }) => id)
+      )
+    );
+    await tx.insert(auditLog).values(
+      doomed.map(({ id, item, player, response, sourceId }) => ({
+        action: "delete permanently",
+        actor,
+        before: { name: `${item} to ${player}`, response, sourceId },
+        entity: `award:${id}`,
+      }))
+    );
+  });
+};

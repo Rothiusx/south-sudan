@@ -11,7 +11,12 @@ const pageSize = 50;
 const stateSchema = z.record(z.string(), z.unknown()).nullable().catch(null);
 
 const toText = (value: unknown) => {
-  if (value === null || value === undefined || value === "") {
+  if (
+    value === null ||
+    value === undefined ||
+    value === "" ||
+    (Array.isArray(value) && value.length === 0)
+  ) {
     return "none";
   }
   if (typeof value === "boolean") {
@@ -23,6 +28,20 @@ const toText = (value: unknown) => {
   return typeof value === "string" ? value : JSON.stringify(value);
 };
 
+const listSchema = z.array(z.string()).catch([]);
+
+/** For lists, only what was taken out and what was added. */
+const describeChange = (from: unknown, to: unknown) => {
+  if (!Array.isArray(from) && !Array.isArray(to)) {
+    return { from: toText(from), to: toText(to) };
+  }
+  const [removed, added] = [listSchema.parse(from), listSchema.parse(to)];
+  return {
+    from: toText(removed.filter((entry) => !added.includes(entry))),
+    to: toText(added.filter((entry) => !removed.includes(entry))),
+  };
+};
+
 /** The fields that are different, as text. */
 const describeChanges = (before: unknown, after: unknown) => {
   const [oldState, newState] = [before, after].map(
@@ -31,8 +50,7 @@ const describeChanges = (before: unknown, after: unknown) => {
   return Object.keys({ ...oldState, ...newState })
     .map((field) => ({
       field,
-      from: toText(oldState?.[field]),
-      to: toText(newState?.[field]),
+      ...describeChange(oldState?.[field], newState?.[field]),
     }))
     .filter(({ from, to }) => from !== to);
 };
@@ -66,16 +84,17 @@ export const readAuditLog = async (before?: number) => {
   return {
     entries: page.map(({ action, actor, after, at, entity, id, ...row }) => {
       const state = stateSchema.parse(row.before) ?? stateSchema.parse(after);
+      const [kind = entity, ...rest] = entity.split(":");
       const name =
         titles.get(getAwardId(entity) ?? 0) ??
-        (typeof state?.name === "string" ? state.name : entity);
+        (typeof state?.name === "string" ? state.name : rest.join(":") || kind);
       return {
         action,
         actor: actor ?? "Deleted user",
         at,
         changes: describeChanges(row.before, after),
         id,
-        kind: entity.split(":")[0] ?? entity,
+        kind,
         name,
       };
     }),

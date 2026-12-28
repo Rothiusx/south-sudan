@@ -16,7 +16,7 @@ const SettingsLayout = () => (
     <h1 className="text-xl font-semibold">Settings</h1>
     <nav
       aria-label="Settings"
-      className="text-muted-foreground mt-3 mb-6 flex gap-4 border-b text-sm"
+      className="text-muted-foreground mt-3 mb-6 flex flex-wrap gap-x-4 gap-y-1 border-b text-sm"
     >
       <Link
         activeOptions={activeOptions}
@@ -25,6 +25,20 @@ const SettingsLayout = () => (
         to="/settings"
       >
         Responses
+      </Link>
+      <Link
+        activeProps={activeLinkProps}
+        className={linkClass}
+        to="/settings/players"
+      >
+        Players
+      </Link>
+      <Link
+        activeProps={activeLinkProps}
+        className={linkClass}
+        to="/settings/attendance"
+      >
+        Attendance
       </Link>
       <Link
         activeProps={activeLinkProps}

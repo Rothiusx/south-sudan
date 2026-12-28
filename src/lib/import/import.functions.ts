@@ -2,13 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireRole } from "#/lib/access.functions";
+import { attendanceSchema } from "#/lib/attendance/checklist";
 
 import { awardSchema, exportFormats } from "./award";
 import {
+  deletePermanently,
   finishImport,
   readAwardsOnDates,
   readKnown,
   readRecentImports,
+  readRemovedAwards,
   saveAwards,
   startImport,
   undoImport,
@@ -57,6 +60,7 @@ export const completeImport = createServerFn({ method: "POST" })
   .middleware([requireRole("officer", "write")])
   .validator(
     z.object({
+      attendance: z.array(attendanceSchema).max(500),
       ignore: sourceIds,
       importId,
       remove: sourceIds,
@@ -72,4 +76,15 @@ export const revertImport = createServerFn({ method: "POST" })
   .validator(importId)
   .handler(async ({ context, data }) => {
     await undoImport(data, context.user.id);
+  });
+
+export const getRemovedAwards = createServerFn()
+  .middleware([requireRole("admin", "read")])
+  .handler(async () => await readRemovedAwards());
+
+export const deleteRemovedAwards = createServerFn({ method: "POST" })
+  .middleware([requireRole("admin", "write")])
+  .validator(z.array(z.number().int()).min(1).max(10_000))
+  .handler(async ({ context, data }) => {
+    await deletePermanently(data, context.user.id);
   });

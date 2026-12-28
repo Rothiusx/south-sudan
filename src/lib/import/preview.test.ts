@@ -19,7 +19,13 @@ const preview = (
 ) =>
   buildPreview(
     { awards, format, unreadable: 0 },
-    { ignored, knownNameKeys: [], stored, uncountedNames: ["Button5"] },
+    {
+      ignored,
+      knownNameKeys: [],
+      stored,
+      responseNames: ["Upgrade"],
+      uncountedNames: ["Button5"],
+    },
     { dates: new Set(dates), includeSmall: false }
   );
 
@@ -31,6 +37,7 @@ describe(groupByDate, () => {
     ignored: [],
     knownNameKeys: [],
     stored: [],
+    responseNames: ["Upgrade"],
     uncountedNames: ["Button5", "Disenchant"],
   };
   const small = createAward(1, { instance: "Dungeon", instanceSize: 10 });
@@ -183,5 +190,21 @@ describe(buildPreview, () => {
     expect(findTwice({ response: "Pass", responseId: "PASS" })).toStrictEqual(
       []
     );
+  });
+});
+
+describe("unknown button names", () => {
+  it("are counted, but not placeholders or people who passed", () => {
+    const awards = [
+      createAward(0),
+      createAward(1, { response: "Greed" }),
+      createAward(2, { response: " greed " }),
+      createAward(3, { response: "Response" }),
+      createAward(4, { response: "Pass", responseId: "PASS" }),
+    ];
+
+    expect(preview(awards).unknownResponses).toStrictEqual([
+      { count: 2, name: "Greed" },
+    ]);
   });
 });

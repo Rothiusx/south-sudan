@@ -4,7 +4,7 @@ import { parseItemReference } from "#/lib/item-reference";
 
 import type { LootSearch } from "./filter";
 import { filterAwards, lootSearchSchema, toDiscordText } from "./filter";
-import type { Character, LootAward } from "./loot.server";
+import type { Character, LootAward, Raid } from "./loot.server";
 import { getPlayerTotals } from "./totals";
 
 const bis = {
@@ -18,12 +18,19 @@ const os = { ...bis, isBigUpgrade: false, name: "OS", order: 1 };
 
 const main: Character = {
   id: 1,
+  isMain: true,
   name: "Mira Kestrel",
   player: "Mira Kestrel",
   playerClass: "PALADIN",
   playerId: 1,
 };
-const alt = { ...main, id: 2, name: "Tiny Kestrel", playerClass: "MAGE" };
+const alt = {
+  ...main,
+  id: 2,
+  isMain: false,
+  name: "Tiny Kestrel",
+  playerClass: "MAGE",
+};
 const other = {
   ...main,
   id: 3,
@@ -106,14 +113,17 @@ describe(toDiscordText, () => {
   });
 });
 
+const present = (...ids: number[]) =>
+  ids.map((characterId) => ({ characterId, status: "present" as const }));
+const getTotals = (raids: Raid[]) =>
+  getPlayerTotals({ awards, characters: [alt, main, other], raids });
+
 describe(getPlayerTotals, () => {
   it("adds up characters of one player and keeps them apart below", () => {
-    const [player, single] = getPlayerTotals({
-      awards,
-      characters: [main, alt, other],
-    });
+    const [player, single] = getTotals([]);
 
     expect(player).toMatchObject({
+      attended: undefined,
       characters: [
         { lastBigUpgrade: undefined, name: "Mira Kestrel", total: 1 },
         { lastBigUpgrade: "2026-12-16", name: "Tiny Kestrel", total: 1 },
@@ -123,9 +133,40 @@ describe(getPlayerTotals, () => {
         ["BiS", 1],
       ]),
       lastBigUpgrade: "2026-12-16",
+      playerClass: "PALADIN",
       total: 2,
     });
     expect(single).toMatchObject({ characters: [], total: 1 });
+  });
+
+  it("counts a main and an alt on one date as one raid", () => {
+    const [player, single] = getTotals([
+      { attended: present(1, 2), raidDate: "2026-12-16" },
+      { attended: present(1), raidDate: "2026-12-20" },
+    ]);
+
+    expect(player).toMatchObject({
+      attended: 2,
+      bigUpgradesPerRaid: 0.5,
+      characters: [{ attended: 2 }, { attended: 1 }],
+    });
+    expect(single).toMatchObject({
+      attended: 0,
+      bigUpgradesPerRaid: undefined,
+    });
+  });
+
+  it("leaves dates without a checklist out of what is per raid", () => {
+    const [player] = getTotals([
+      { attended: [], raidDate: "2026-12-16" },
+      {
+        attended: [{ characterId: 1, status: "bench" }],
+        raidDate: "2026-12-27",
+      },
+    ]);
+
+    // The only BiS was on the 16th, which has no checklist.
+    expect(player).toMatchObject({ attended: 1, bigUpgradesPerRaid: 0 });
   });
 });
 

@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "#/db/index.server";
 import {
+  attendance,
   awardContenders,
   awardOverrides,
   awards,
@@ -13,6 +14,7 @@ import {
 } from "#/db/schema";
 import type { Role } from "#/lib/access";
 import { hasRole } from "#/lib/access";
+import { hasLoot } from "#/lib/attendance/attendance.server";
 import { parseItemReference } from "#/lib/item-reference";
 import { toNameKey } from "#/lib/name-key";
 import type { ResolvedResponse, ResponseValue } from "#/lib/responses/resolve";
@@ -26,6 +28,8 @@ import { readSettings } from "#/lib/settings.server";
 
 export interface Character {
   id: number;
+  /** The player is named after this one. */
+  isMain: boolean;
   name: string;
   player: string;
   playerClass: string | null;
@@ -52,9 +56,10 @@ const toLootValue = (
 export type LootValue = ReturnType<typeof toLootValue>;
 
 const readCharacters = async () => {
-  const rows: Character[] = await db
+  const rows = await db
     .select({
       id: characters.id,
+      mainCharacterId: players.mainCharacterId,
       name: characters.name,
       player: players.displayName,
       playerClass: characters.class,
@@ -62,8 +67,44 @@ const readCharacters = async () => {
     })
     .from(characters)
     .innerJoin(players, eq(players.id, characters.playerId));
-  return new Map(rows.map((character) => [character.id, character]));
+  return new Map(
+    rows.map(({ mainCharacterId, ...row }): [number, Character] => [
+      row.id,
+      {
+        ...row,
+        isMain: mainCharacterId === null || mainCharacterId === row.id,
+      },
+    ])
+  );
 };
+
+/** Dates with loot, newest first. Nobody attended means not recorded. */
+const readRaids = async () => {
+  const rows = await db
+    .select({
+      characterId: attendance.characterId,
+      raidDate: raids.raidDate,
+      status: attendance.status,
+    })
+    .from(raids)
+    .leftJoin(attendance, eq(attendance.raidId, raids.id))
+    .where(hasLoot())
+    .orderBy(desc(raids.raidDate));
+  return [...Map.groupBy(rows, ({ raidDate }) => raidDate)].map(
+    ([raidDate, group]) => ({
+      attended: group.flatMap(({ characterId, status }) =>
+        characterId === null || status === null ? [] : [{ characterId, status }]
+      ),
+      raidDate,
+    })
+  );
+};
+
+export type Raid = Awaited<ReturnType<typeof readRaids>>[number];
+
+/** Tier tokens are "Armor Token" in the export. */
+const toItemType = (type: string | null) =>
+  type?.endsWith("Token") === true ? "Token" : type;
 
 const readAwardRows = async (awardId?: number) =>
   await db
@@ -186,7 +227,7 @@ const readVisible = async (role: Role, awardId?: number) => {
       isExcluded,
       /** Officers only. Such awards never get here for a member. */
       isHidden,
-      item: row.item,
+      item: { ...row.item, type: toItemType(row.item.type) },
       raidDate: row.raidDate,
       replaced: [row.replaced1, row.replaced2].flatMap(parseItemReference),
       slot: row.slot,
@@ -195,6 +236,7 @@ const readVisible = async (role: Role, awardId?: number) => {
   });
 
   return {
+    characterById,
     values: [...lootValues]
       .filter(([{ visibleTo }]) => isOfficer || visibleTo === "members")
       .map(([, lootValue]) => lootValue),
@@ -204,23 +246,32 @@ const readVisible = async (role: Role, awardId?: number) => {
 
 type Visible = Awaited<ReturnType<typeof readVisible>>["visible"];
 
-/** Winners, and people who never got anything but did ask. */
-const getPeople = (visible: Visible) => {
-  const people = new Map(
-    visible.flatMap(({ award, contenders }) =>
-      [award, ...contenders].map(
-        ({ character }) => [character.id, character] as const
-      )
-    )
-  );
-  return [...people.values()];
+/** Includes people who never got anything, but asked or were there. */
+const getPeople = (
+  visible: Visible,
+  raidRows: Raid[],
+  characterById: Map<number, Character>
+) => {
+  const ids = new Set([
+    ...visible.flatMap(({ award, contenders }) =>
+      [award, ...contenders].map(({ character }) => character.id)
+    ),
+    ...raidRows.flatMap(({ attended }) =>
+      attended.map(({ characterId }) => characterId)
+    ),
+  ]);
+  return [...characterById.values()].filter(({ id }) => ids.has(id));
 };
 
 export const readLoot = async (role: Role) => {
-  const { values, visible } = await readVisible(role);
+  const [{ characterById, values, visible }, raidRows] = await Promise.all([
+    readVisible(role),
+    readRaids(),
+  ]);
   return {
     awards: visible.map(({ award }) => award),
-    characters: getPeople(visible),
+    characters: getPeople(visible, raidRows, characterById),
+    raids: raidRows,
     values,
   };
 };
@@ -262,8 +313,11 @@ const getMissedOut = (visible: Visible) => {
 export type MissedItem = ReturnType<typeof getMissedOut>[number];
 
 export const readPlayer = async (role: Role, playerId: number) => {
-  const { visible } = await readVisible(role);
-  const own = getPeople(visible).filter(
+  const [{ characterById, visible }, raidRows] = await Promise.all([
+    readVisible(role),
+    readRaids(),
+  ]);
+  const own = getPeople(visible, raidRows, characterById).filter(
     (character) => character.playerId === playerId
   );
   const [first] = own;
@@ -273,7 +327,10 @@ export const readPlayer = async (role: Role, playerId: number) => {
   const missed = getMissedOut(visible);
   return {
     characters: own
-      .toSorted((a, b) => a.name.localeCompare(b.name))
+      .toSorted(
+        (a, b) =>
+          Number(b.isMain) - Number(a.isMain) || a.name.localeCompare(b.name)
+      )
       .map((character) => ({
         ...character,
         awards: visible
@@ -282,6 +339,21 @@ export const readPlayer = async (role: Role, playerId: number) => {
         missed: missed.filter((entry) => entry.character.id === character.id),
       })),
     name: first.player,
+    raids: raidRows.map(({ attended, raidDate }) => {
+      const statuses = attended
+        .filter(({ characterId }) => own.some(({ id }) => id === characterId))
+        .map(({ status }) => status);
+      if (attended.length === 0) {
+        return { raidDate, status: "not-recorded" as const };
+      }
+      // Someone who brought two characters was there once.
+      return {
+        raidDate,
+        status: statuses.includes("present")
+          ? ("present" as const)
+          : (statuses[0] ?? ("absent" as const)),
+      };
+    }),
   };
 };
 
