@@ -13,3 +13,8 @@ dist-ssr
 .vinxi
 __unconfig*
 todos.json
+
+# Real guild exports with names and private notes
+/history.json
+/player-export.txt
+/fixtures/*.real.*
