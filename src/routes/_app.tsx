@@ -24,9 +24,14 @@ const AppLayout = () => {
               Overview
             </Link>
             {hasRole(access.role, "officer") ? (
-              <Link activeProps={activeLinkProps} to="/settings">
-                Settings
-              </Link>
+              <>
+                <Link activeProps={activeLinkProps} to="/import">
+                  Import
+                </Link>
+                <Link activeProps={activeLinkProps} to="/settings">
+                  Settings
+                </Link>
+              </>
             ) : null}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
