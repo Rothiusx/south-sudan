@@ -15,7 +15,12 @@ import {
 import { saveCharacters } from "#/lib/characters.server";
 import { toNameKey } from "#/lib/name-key";
 
-import type { Attendance, AttendanceEntry, DatePeople } from "./checklist";
+import type {
+  Attendance,
+  AttendanceEntry,
+  DatePeople,
+  LoggedRaid,
+} from "./checklist";
 import { buildChecklist, recentDates } from "./checklist";
 
 /** A date only counts while it has loot, so not after undoing its import. */
@@ -117,7 +122,7 @@ const readEntries = async (
     .where(eq(attendance.raidId, raidId))
     .orderBy(characters.name);
 
-export const readChecklist = async (raidDate: string) => {
+export const readChecklist = async (raidDate: string, logged: LoggedRaid) => {
   const [raid] = await db
     .select({ id: raids.id })
     .from(raids)
@@ -129,7 +134,7 @@ export const readChecklist = async (raidDate: string) => {
     ...new Set([raid.id, ...(await readLatestRaidIds())]),
   ]);
   return {
-    checklist: buildChecklist(raidDate, people),
+    checklist: buildChecklist(raidDate, people, logged),
     entries: await readEntries(db, raid.id),
     raidDate,
   };

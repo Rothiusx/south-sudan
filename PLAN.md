@@ -222,7 +222,8 @@ Officers link characters to one player in **Settings → Players** and choose a 
 One checklist per date, filled in during import and editable later.
 
 - List everyone from the last four dates, plus anyone who appears in this date's awards.
-- Pre-tick winners and contenders. **Everyone else needs a manual tick**: the export doesn't include people who passed on everything.
+- Pre-tick winners and contenders. The export doesn't include people who passed on everything.
+- Also pre-tick everyone from the guild's Warcraft Logs who fought a boss in a 20-man raid that night. People seen only in a larger raid are ticked if the app already knows them, otherwise only listed. Without logs, the rest needs a manual tick.
 - Two statuses: present or bench. Both count as attended.
 - Add missing people by pasting names, one per line.
 - Show **raids attended** (dates), not a percentage. With two raids a week and changing line-ups, there's no fair "should have attended" number.

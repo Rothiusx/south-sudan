@@ -18,33 +18,61 @@ export const attendanceSchema = z.object({
 export type Attendance = z.infer<typeof attendanceSchema>;
 export type AttendanceEntry = Attendance["entries"][number];
 
+export interface Person {
+  name: string;
+  playerClass: string | null;
+}
+
+/** What Warcraft Logs knows about a date. */
+export type LoggedRaid =
+  | { status: "none" | "off" | "unavailable" }
+  /** `strangers` were only in a larger raid and are new to the app. */
+  | { present: Person[]; status: "found"; strangers: Person[] };
+
 export interface DatePeople {
-  people: { name: string; playerClass: string | null }[];
+  people: Person[];
   raidDate: string;
 }
 
 /** Officers pick from everyone who was there on this many other dates. */
 export const recentDates = 4;
 
-const uniquePeople = (dates: DatePeople[]) => [
-  ...new Map(
-    dates
-      .flatMap(({ people }) => people)
-      .map((person) => [toNameKey(person.name), person])
-  ).values(),
-];
+/** Someone can be listed several times, and not always with a class. */
+export const uniquePeople = (people: Person[]) => {
+  const byKey = new Map<string, Person>();
+  for (const { name, playerClass } of people) {
+    const key = toNameKey(name);
+    byKey.set(key, {
+      name,
+      playerClass: playerClass ?? byKey.get(key)?.playerClass ?? null,
+    });
+  }
+  return [...byKey.values()];
+};
+
+const getPeople = (dates: DatePeople[]) =>
+  dates.flatMap(({ people }) => people);
 
 const byName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name);
 
 /**
- * Who to show for a date. `appeared` won or wanted something, so they were
- * there. The export doesn't include people who passed on everything, so
- * `others` lists who was there recently.
+ * Who to show for a date. `appeared` won or wanted something or is in the logs,
+ * so they were there. The export doesn't include people who passed on
+ * everything, so `others` lists who was there recently.
  */
-export const buildChecklist = (raidDate: string, dates: DatePeople[]) => {
+export const buildChecklist = (
+  raidDate: string,
+  dates: DatePeople[],
+  logged: LoggedRaid
+) => {
+  const { present, strangers } =
+    logged.status === "found" ? logged : { present: [], strangers: [] };
   const byDate = Map.groupBy(dates, (date) => date.raidDate);
-  const appeared = uniquePeople(byDate.get(raidDate) ?? []);
+  const appeared = uniquePeople([
+    ...present,
+    ...getPeople(byDate.get(raidDate) ?? []),
+  ]);
   byDate.delete(raidDate);
   const recent = [...byDate]
     .toSorted(([a], [b]) => b.localeCompare(a))
@@ -53,7 +81,8 @@ export const buildChecklist = (raidDate: string, dates: DatePeople[]) => {
   const appearedKeys = new Set(appeared.map(({ name }) => toNameKey(name)));
   return {
     appeared: appeared.toSorted(byName),
-    others: uniquePeople(recent)
+    logged,
+    others: uniquePeople([...strangers, ...getPeople(recent)])
       .filter(({ name }) => !appearedKeys.has(toNameKey(name)))
       .toSorted(byName),
   };

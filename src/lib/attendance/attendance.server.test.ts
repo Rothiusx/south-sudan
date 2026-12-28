@@ -36,6 +36,7 @@ vi.mock(import("#/db/index.server"));
 
 const officer = "officer";
 const raidDate = "2026-12-16";
+const off = { status: "off" as const };
 
 const present = (...names: string[]): AttendanceEntry[] =>
   names.map((name) => ({ name, status: "present" }));
@@ -105,7 +106,7 @@ const getTotals = async () => {
 };
 
 const readEntries = async () => {
-  const checklist = await readChecklist(raidDate);
+  const checklist = await readChecklist(raidDate, off);
   return checklist?.entries;
 };
 
@@ -287,7 +288,7 @@ describe("alts and attendance", () => {
       await runImport([
         createAward(24 * 60, { player: "Quiet Passer", playerClass: "DRUID" }),
       ]);
-      const checklist = await readChecklist("2026-12-17");
+      const checklist = await readChecklist("2026-12-17", off);
 
       expect(checklist).toMatchObject({
         checklist: {
@@ -303,7 +304,7 @@ describe("alts and attendance", () => {
       await expect(readAttendanceContext()).resolves.toMatchObject({
         recordedDates: [raidDate],
       });
-      await expect(readChecklist("2020-01-01")).resolves.toBeNull();
+      await expect(readChecklist("2020-01-01", off)).resolves.toBeNull();
     });
 
     it("don't count while the date has no loot", async () => {

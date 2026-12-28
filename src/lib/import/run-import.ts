@@ -1,4 +1,8 @@
-import { getAttendanceContext } from "#/lib/attendance/attendance.functions";
+import {
+  getAttendanceContext,
+  getLoggedRaids,
+  loggedDatesPerRequest,
+} from "#/lib/attendance/attendance.functions";
 
 import type { Award, ExportFormat } from "./award";
 import { getRaidDate } from "./award";
@@ -34,7 +38,19 @@ export const loadExport = async (text: string) => {
       )
     ),
   ]);
-  return { attendance, context: { ...known, stored: stored.flat() }, parsed };
+  const unrecorded = dates.filter(
+    (raidDate) => !attendance.recordedDates.includes(raidDate)
+  );
+  const logged = await Promise.all(
+    chunk(unrecorded, loggedDatesPerRequest).map(
+      async (data) => await getLoggedRaids({ data })
+    )
+  );
+  return {
+    attendance: { ...attendance, logged: logged.flat() },
+    context: { ...known, stored: stored.flat() },
+    parsed,
+  };
 };
 
 export type LoadedExport = Awaited<ReturnType<typeof loadExport>>;

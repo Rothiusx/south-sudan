@@ -1,5 +1,10 @@
-import type { DatePeople } from "#/lib/attendance/checklist";
+import type {
+  DatePeople,
+  LoggedRaid,
+  Person,
+} from "#/lib/attendance/checklist";
 import { buildChecklist } from "#/lib/attendance/checklist";
+import { toNameKey } from "#/lib/name-key";
 
 import type { Award } from "./award";
 import { getRaidDate } from "./award";
@@ -21,10 +26,24 @@ const toDatePeople = (
   raidDate,
 });
 
-/** A checklist for each ticked date without one. Its winners start ticked. */
+/** The server doesn't know people yet who are only in this import. */
+const addKnown = (raid: LoggedRaid, knownKeys: Set<string>): LoggedRaid => {
+  if (raid.status !== "found") {
+    return raid;
+  }
+  const isKnown = ({ name }: Person) => knownKeys.has(toNameKey(name));
+  return {
+    present: [...raid.present, ...raid.strangers.filter(isKnown)],
+    status: "found",
+    strangers: raid.strangers.filter((person) => !isKnown(person)),
+  };
+};
+
+/** A checklist for each ticked date without one. Who was there starts ticked. */
 export const getImportChecklists = ({
   awards,
   dates,
+  logged,
   recent,
   recordedDates,
   stored,
@@ -32,6 +51,7 @@ export const getImportChecklists = ({
   /** From the export, only what is going to be imported. */
   awards: Award[];
   dates: ReadonlySet<string>;
+  logged: { raid: LoggedRaid; raidDate: string }[];
   recent: DatePeople[];
   recordedDates: string[];
   stored: StoredAward[];
@@ -43,10 +63,23 @@ export const getImportChecklists = ({
       .map((award) => toDatePeople(award.raidDate, award)),
     ...awards.map((award) => toDatePeople(getRaidDate(award.sourceId), award)),
   ];
+  const knownKeys = new Set(
+    [
+      ...people.flatMap((date) => date.people),
+      ...logged.flatMap(({ raid }) =>
+        raid.status === "found" ? raid.present : []
+      ),
+    ].map(({ name }) => toNameKey(name))
+  );
   return [...dates]
     .filter((raidDate) => !recordedDates.includes(raidDate))
     .map((raidDate) => {
-      const checklist = buildChecklist(raidDate, people);
+      const raid = logged.find((date) => date.raidDate === raidDate)?.raid;
+      const checklist = buildChecklist(
+        raidDate,
+        people,
+        raid ? addKnown(raid, knownKeys) : { status: "off" }
+      );
       return {
         checklist,
         entries: checklist.appeared.map(({ name }) => ({

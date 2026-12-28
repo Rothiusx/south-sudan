@@ -25,7 +25,13 @@ export const envSchema = z.object({
   DISCORD_GUILD_ID: discordId,
   DISCORD_MEMBER_ROLE_IDS: discordIds,
   DISCORD_OFFICER_ROLE_IDS: discordIds,
+  // Without these, attendance is ticked by hand only.
+  WARCRAFT_LOGS_CLIENT_ID: z.string().min(1).optional(),
+  WARCRAFT_LOGS_CLIENT_SECRET: z.string().min(1).optional(),
+  WARCRAFT_LOGS_GUILD_ID: z.coerce.number().int().positive().optional(),
 });
+
+export type Env = z.infer<typeof envSchema>;
 
 export const parseEnv = (source: Record<string, string | undefined>) => {
   const result = envSchema.safeParse(source);
