@@ -133,6 +133,8 @@ export const awards = pgTable(
     contendersRecorded: boolean("contenders_recorded").notNull().default(false),
     deletedAt: timestamptz("deleted_at"),
     id: id(),
+    /** The import that added it. Undoing that import removes it. */
+    importId: integer("import_id").references(() => imports.id),
     instanceId: integer("instance_id")
       .notNull()
       .references(() => instances.id),
@@ -147,6 +149,10 @@ export const awards = pgTable(
       .references(() => raids.id),
     rawResponse: text("raw_response").notNull(),
     recordedBoss: text("recorded_boss"),
+    /** Set when an import removed it, and null when undoing one did. */
+    removedByImportId: integer("removed_by_import_id").references(
+      () => imports.id
+    ),
     replaced1: text("replaced_1"),
     replaced2: text("replaced_2"),
     /** A button number, or a status such as PASS or WAIT. */
@@ -161,6 +167,7 @@ export const awards = pgTable(
     index("awards_raid_id_idx").on(table.raidId),
     index("awards_character_id_idx").on(table.characterId),
     index("awards_item_id_idx").on(table.itemId),
+    index("awards_import_id_idx").on(table.importId),
   ]
 );
 
